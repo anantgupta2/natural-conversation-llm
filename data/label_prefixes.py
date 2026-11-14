@@ -25,7 +25,8 @@ System floor (bargein items): one row per word-prefix of each interruption, gold
 
 Splits are by REQUEST: an ambiguous item and its control always land in the same split. Items from
 HELDOUT_DOMAINS go only to test_heldout. Remaining items: 70/15/15 train/dev/test, seed 0.
-Rows whose identical (state, question) appears with conflicting labels are dropped and counted.
+Rows whose identical (state, question) appears with conflicting labels are dropped and counted; exact duplicate
+rows are removed from train only (eval splits keep complete utterance streams).
 
 Usage: python data/label_prefixes.py [--raw data/raw] [--out data/splits]
 """
@@ -146,8 +147,9 @@ def rows_for_item(it):
     return [], None
 
 
-def dedupe_conflicts(rows, stats):
-    """Drop every row whose (state, floor, action-label-set) disagrees with another identical state."""
+def dedupe_conflicts(rows, stats, drop_duplicates=True):
+    """Drop every row whose identical (state, questions) carries conflicting labels. Exact duplicates are dropped
+    only for training (drop_duplicates=True); eval splits keep them so every utterance stream stays complete."""
     seen = defaultdict(set)
     for r in rows:
         seen[(r["state"], tuple(r["questions"]))].add(json.dumps(r["expected"], sort_keys=True))
@@ -157,7 +159,7 @@ def dedupe_conflicts(rows, stats):
         if len(seen[key]) > 1:
             stats["dropped_conflict"] += 1
             continue
-        if key in dup:
+        if drop_duplicates and key in dup:
             stats["dropped_duplicate"] += 1
             continue
         dup.add(key)
@@ -210,7 +212,7 @@ def main():
         split_items[sp].append(dict(it, item_id=item_id, label_meta=meta))
     os.makedirs(a.out, exist_ok=True)
     for sp in ("train", "dev", "test", "test_heldout"):
-        rows = dedupe_conflicts(split_rows[sp], stats)
+        rows = dedupe_conflicts(split_rows[sp], stats, drop_duplicates=(sp == "train"))
         with open(os.path.join(a.out, f"{sp}.jsonl"), "w") as f:
             for r in rows:
                 f.write(json.dumps(r) + "\n")

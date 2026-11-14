@@ -7,3 +7,5 @@ third_party/
 data/external/fdb/
 data/external/mib/
 .venv-speech/
+data/external/ami/
+data/ami/

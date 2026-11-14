@@ -42,7 +42,10 @@ class ASR:
 
     def __init__(self):
         import nemo.collections.asr as nemo_asr
-        self.m = nemo_asr.models.ASRModel.from_pretrained(model_name="nvidia/parakeet-tdt-0.6b-v2").cuda().eval()
+        import torch
+        self.m = nemo_asr.models.ASRModel.from_pretrained(model_name="nvidia/parakeet-tdt-0.6b-v2").eval()
+        if torch.cuda.is_available():
+            self.m = self.m.cuda()
 
     def words(self, wav_path, cache_path):
         if os.path.exists(cache_path):
@@ -107,6 +110,7 @@ async def main():
     ap.add_argument("--controller", required=True)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--fake-tiers", action="store_true")
+    ap.add_argument("--concurrency", type=int, default=4)
     a = ap.parse_args()
     dirs = sample_dirs(a.bench, a.task)[: a.limit or None]
     tag = a.controller.replace("laya:", "laya_").replace("/", "_")
@@ -117,32 +121,42 @@ async def main():
     tiers = ({"t1": FakeTier("t1"), "t2": FakeTier("t2")} if a.fake_tiers else {"t1": LLMTier("t1"), "t2": LLMTier("t2")})
     asr, speaker = ASR(), Speaker(Kokoro())
     print(f"{len(dirs)} samples -> {out_root}", flush=True)
-    for d in dirs:
+    sem, gpu_lock = asyncio.Semaphore(a.concurrency), asyncio.Lock()
+
+    async def one(d):
         sid = os.path.basename(d)
         od = os.path.join(out_root, sid)
         if os.path.exists(os.path.join(od, "output.wav")):
-            continue
-        os.makedirs(od, exist_ok=True)
-        for f in os.listdir(d):  # metadata + inputs, unchanged
-            dst = os.path.join(od, f)
-            if not os.path.exists(dst):
-                os.symlink(os.path.join(d, f), dst)
-        wav = input_wav(a.bench, d)
-        if a.bench == "mib" and not os.path.exists(os.path.join(od, "input.wav")):
-            os.symlink(wav, os.path.join(od, "input.wav"))  # MIB expects the original clip as input.wav
-        words = asr.words(wav, os.path.join(cache_root, f"{sid}.json"))
-        dur = sf.info(wav).duration
-        halt = None
-        if a.bench == "mib":
-            halt = json.load(open(os.path.join(d, "answer_timestamp.json")))["answer_start_timestamp"]
-        res = await simulate(words, ctl, tiers, speaker, canned, halt_after=halt, end_time=dur)
-        sf.write(os.path.join(od, "output.wav"), render(res["segments"], speaker, dur + res["shift"]), OUT_SR)
-        if a.bench == "mib":
-            padded_input(wav, res["shifted_words"], words, os.path.join(od, "padded_input.wav"))
-        json.dump(dict(segments=res["segments"], events=res["events"], n_words=len(words), shift=res["shift"]),
-                  open(os.path.join(od, "sim.json"), "w"), indent=1, default=str)
-        print(sid, len(words), "words,", len(res["segments"]), "segments:",
-              [(round(s["start"], 2), s["kind"]) for s in res["segments"]][:6], flush=True)
+            return
+        async with sem:
+            os.makedirs(od, exist_ok=True)
+            for f in os.listdir(d):  # metadata + inputs, unchanged
+                dst = os.path.join(od, f)
+                if not os.path.lexists(dst):
+                    os.symlink(os.path.join(d, f), dst)
+            wav = input_wav(a.bench, d)
+            if a.bench == "mib" and not os.path.lexists(os.path.join(od, "input.wav")):
+                os.symlink(wav, os.path.join(od, "input.wav"))  # MIB expects the original clip as input.wav
+            async with gpu_lock:
+                words = await asyncio.to_thread(asr.words, wav, os.path.join(cache_root, f"{sid}.json"))
+            dur = sf.info(wav).duration
+            halt = None
+            if a.bench == "mib":
+                halt = json.load(open(os.path.join(d, "answer_timestamp.json")))["answer_start_timestamp"]
+            try:
+                res = await simulate(words, ctl, tiers, speaker, canned, halt_after=halt, end_time=dur)
+            except Exception as e:
+                print(sid, "ERROR", repr(e)[:300], flush=True)
+                return
+            sf.write(os.path.join(od, "output.wav"), render(res["segments"], speaker, dur + res["shift"]), OUT_SR)
+            if a.bench == "mib":
+                padded_input(wav, res["shifted_words"], words, os.path.join(od, "padded_input.wav"))
+            json.dump(dict(segments=res["segments"], events=res["events"], n_words=len(words), shift=res["shift"]),
+                      open(os.path.join(od, "sim.json"), "w"), indent=1, default=str)
+            print(sid, len(words), "words,", len(res["segments"]), "segments:",
+                  [(round(x["start"], 2), x["kind"]) for x in res["segments"]][:6], flush=True)
+
+    await asyncio.gather(*(one(d) for d in dirs))
     print("DONE", out_root)
 
 

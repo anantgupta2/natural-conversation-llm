@@ -71,3 +71,15 @@
 {"key": "2e44ec337feb|Upgrade the second one to first class if it's under fifty bucks.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
 {"key": "245ebad47caa|I think imputation is better for keeping my sample size, so please fill in the m", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
 {"key": "862672443e90|Okay, drop the outliers from it and rerun the linear regression immediately, I n", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "6f6ffcae79f8|Book me a first-class flight to Seattle for the negotiation, making sure it arri", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "2661f9d08ac7|I need to book the most affordable accommodation for the second location I menti", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "0c5e8540568a|Let's see the average scores for the new dataset, I think the numbers changed.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "1fd4ea6cf740|Please make a plot of the retention rates for the older customers.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "c8b8eda66ea6|Calculate how much each person owes for the shared accommodations.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "c8b8eda66ea6|I need to change the time of that transport to afternoon.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "245ebad47caa|That looks good. Now plot the confusion matrix for that specific model so I can ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "2e44ec337feb|Pull up the cheapest one and lock in the booking immediately.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a45a11c220d1|Add him to the rental agreement so he can drive the vehicle while I'm in the oth", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "1fd4ea6cf740|Please summarize the results of the experiment for the board meeting.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "017e5bb7759e|Oh dear, could you kindly plot the average values for me, using the latest data?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "5305fb45b97c|I need to rent a car for my upcoming trip to Denver, can you find options?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}

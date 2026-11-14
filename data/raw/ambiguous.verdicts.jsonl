@@ -83,3 +83,109 @@
 {"key": "1fd4ea6cf740|Please summarize the results of the experiment for the board meeting.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
 {"key": "017e5bb7759e|Oh dear, could you kindly plot the average values for me, using the latest data?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
 {"key": "5305fb45b97c|I need to rent a car for my upcoming trip to Denver, can you find options?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "862672443e90|Fix the casing in that column and then group by it to sum up the total revenue p", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "1fd4ea6cf740|Can you clean up the missing values in the income column for me?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a45a11c220d1|Actually, skip the translator. Just make sure the video link is active for him a", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "b4caf8b63bae|Plot the loss history for the model to check for plateauing.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "4d389bf9b200|Combine the two datasets and calculate the average age.", "kind": "ambiguous", "verdict": null}
+{"key": "d33d46aa72e9|I think the sports car option sounds fun, can I get that for five days?", "kind": "ambiguous", "verdict": null}
+{"key": "017e5bb7759e|Could you perhaps make a chart showing the sentiment distribution for the last m", "kind": "ambiguous", "verdict": null}
+{"key": "309ea62039c2|I need to plot the weekly earnings from my freelance gigs last month.", "kind": "ambiguous", "verdict": null}
+{"key": "23b7b353eeae|Hello dear, I'm a bit confused. Could you perhaps sort out the details for the t", "kind": "ambiguous", "verdict": null}
+{"key": "2661f9d08ac7|Can you look up tickets for her and my other child, who is visiting from the coa", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "f2cf59ffff09|Okay, I'm in a rush, just get me the fastest way to book that one immediately wi", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f2cf59ffff09|Honestly, I just want to sleep, so please cancel the reservation for the place w", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "23b7b353eeae|It is getting quite late. I think I will leave it at the desk tomorrow morning i", "kind": "ambiguous", "verdict": null}
+{"key": "42ebdccc31f6|Check why the performance dropped and give me a quick summary of the issues.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "1fd4ea6cf740|Could you please calculate the average for the northern region data?", "kind": "ambiguous", "verdict": {"a": true, "b": false, "c": true, "d": true, "e": true}}
+{"key": "f2cf59ffff09|Great, I need to change my plans, can you rebook the delayed one to a later slot", "kind": "ambiguous", "verdict": {"a": true, "b": false, "c": false, "d": false, "e": false}}
+{"key": "f2cf59ffff09|I'm short on time, so book the more expensive one right now and make sure I get ", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "52dd43e8a561|Can you highlight the rows where Dave entered the data incorrectly so I can talk", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "862672443e90|Plot the loss curves for it and highlight the epoch where the divergence started", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "fea4f533f820|Please find me a hotel near the convention center for the big day next month.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "52dd43e8a561|Plot the relationship between the two datasets, but make sure to exclude the wee", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "52dd43e8a561|I need to plot the distribution of file sizes for the ones I took during my vaca", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "9832c020daa7|Plot the scatter chart for it and add a trendline, but don't label the axes yet.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "9832c020daa7|Sort that in descending order by revenue and save it as a new CSV file.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "7af68ef2c7be|I need to cancel my hotel reservation in Kyoto, but which one should I pick from", "kind": "ambiguous", "verdict": {"a": true, "b": false, "c": true, "d": true, "e": true}}
+{"key": "b6a6ea2cce25|Yes, please calculate that rate for us, and save the combined results into a new", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "7af68ef2c7be|Find me some nice hotels for a stay that feels just right for a first-time visit", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "9832c020daa7|Can you send the final report on that to my supervisor, please?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "b6a6ea2cce25|I think a lift chart would be better for my boss, so please generate that using ", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "b6a6ea2cce25|Please use the final score from the review to see if higher ratings align with h", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "1b6eadaa599f|Draft a reply to the group chat saying I can't make it to dinner tonight, but I'", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "1b6eadaa599f|Send the invite to the group thread, making sure to mark it as top priority so n", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "1b6eadaa599f|Send the summary to my sister, keeping it brief and professional but not too sti", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "fea4f533f820|I want to take the train to Chicago for my anniversary dinner reservation next S", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d281245eb302|Just send the updated spreadsheet to finance so they can review it.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d7cd5bd380df|Can you plot the temperature from that file so I can see the trend over time?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "862672443e90|Save a report for this metric into the project folder and email the link to the ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d281245eb302|Please remind me to update the project status before I head into that meeting.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d281245eb302|Send a Slack message to the engineers letting them know the deployment is delaye", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f5d5989f283e|Look into why the model performance degraded in the latest experiment and tell m", "kind": "ambiguous", "verdict": null}
+{"key": "5305fb45b97c|Make me a plan for my whole stay there that covers everything important.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "d281245eb302|Can you draft a quick email to the design team about the new button styles we di", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "54dbe2740269|Good day, could you kindly forward that report about the quarterly sales to my m", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "52dd43e8a561|Run a regression on the historical data to see if the trend is sustainable, and ", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": false, "e": true}}
+{"key": "9832c020daa7|Extract the top 5 rows from it and paste them into the report I'm writing.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "91bd0bf33361|Please send a message to the team saying we are moving the meeting to tomorrow m", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "b6a6ea2cce25|Could you please filter out the low-rated entries from that file so I can get a ", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "54dbe2740269|Actually, just send a brief acknowledgment to the sender saying I have received ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "1fd4ea6cf740|Could you calculate the total sales for the first quarter?", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "d281245eb302|Write a sincere email to them explaining the delay and promising faster turnarou", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f8b0768bece6|Can you reply to that email from last week and tell them I'm available?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f8b0768bece6|Please clean up my inbox by moving all the important stuff to the archive.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "54dbe2740269|Would you be so kind as to schedule a video call with my sister for next Tuesday", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a45a11c220d1|Yes, please arrange the luggage service for the other traveler so he doesn't hav", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "d7cd5bd380df|The accuracy for it seems low, can you suggest some hyperparameters to tune?", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": true, "e": true}}
+{"key": "91bd0bf33361|That looks good, but please change the tone to be more casual and send it to my ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d7cd5bd380df|Let's just drop the rows for that part and cap the other one at the 95th percent", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": false}}
+{"key": "64b08e018bb5|To the group that handles the Q3 planning, I need their input before the board m", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f8b0768bece6|Help me draft a message to the group about the meeting change.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "64b08e018bb5|Just blast it to the channel for the v2 migration rollout, I'm in a meeting and ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "fc6d853087c8|Forward the latest client feedback to the product team for their consideration.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "fc6d853087c8|Ping the dev group about the server outage so they can start the investigation.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f8b0768bece6|Turn off the noise for the project channel so I can focus.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "64b08e018bb5|Send a quick ping to the team lead, ask if we can move the sync to next week, th", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "b6a6ea2cce25|Please check if the values in it look normally distributed, as I am worried the ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "fc6d853087c8|Please remind the finance team to review the numbers before the Friday board mee", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "91bd0bf33361|I need to forward that email about the budget cut to the people who need to know", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "caaa7d772d77|Send a polite follow-up text to the guy who mentioned he works in finance.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "2661f9d08ac7|Which of the two options is better for carrying my heavy luggage and my dog, the", "kind": "ambiguous", "verdict": null}
+{"key": "9832c020daa7|Analyze the stability of that and see if changing the random seed affects the cl", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "91bd0bf33361|Okay, just ping me when you remember to check the price of the red wine at the s", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "caaa7d772d77|Can you send that document to the person who is currently out of office?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "54dbe2740269|I need to send a thank you note to the doctor who helped me with my knee surgery", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "c8b8eda66ea6|I need to book the cheapest option available for that trip.", "kind": "ambiguous", "verdict": null}
+{"key": "caaa7d772d77|Set a reminder for the thing that is happening right after my workday ends.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "9af502704fb1|Send a reminder to Sarah and Mike about the client offsite logistics.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "1b6eadaa599f|Text my dad that the car is fixed, but let him know the bill was higher than exp", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": true, "e": true}}
+{"key": "bbd2e2dcc16e|Archive the chats with people I haven't spoken to in a while so my inbox is clea", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "fc6d853087c8|Draft a follow-up email to everyone who attended that meeting summarizing the ac", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "9af502704fb1|Clean up the launch email draft so it's ready for the CMO's review.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "bbd2e2dcc16e|Send a happy birthday text to all my friends who have birthdays this month.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "245ebad47caa|Can you show me a line plot of the monthly revenue trend so I can see how we are", "kind": "ambiguous", "verdict": null}
+{"key": "54dbe2740269|Please draft a note to my grandson saying I missed his call this afternoon and w", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "91bd0bf33361|Actually, just send it to the main contact for that account, keep it professiona", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "8c0bcdb64bf2|Please delete the old emails from my boss so I can clear up my inbox.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "caaa7d772d77|Please let the one who is staying over know I will be late by an hour.", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": true, "e": true}}
+{"key": "9af502704fb1|Please nudge the team about the sprint demo schedule for tomorrow.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "a5cb4855ee85|Send the secure one to the lead attorney, make sure it's encrypted, don't worry ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d3ca1d7eb6e4|Which one do you think is better for a first-timer who wants to save time at the", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": false, "e": false}}
+{"key": "f8b0768bece6|Go ahead and send the thing to the team now.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "9af502704fb1|Forward the relevant sections of the new docs to the legacy support team.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "a030c95dac95|Let's work on the communication part first, then we can look at the file afterwa", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "bbd2e2dcc16e|Send a text to Mom saying I'm running late for dinner but I'll be there soon.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "fc6d853087c8|Let the legal team know the templates are ready for their initial review.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a5cb4855ee85|Send the concise one to the lead, tag the project, and mark it urgent, I don't h", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "4f20a96beec2|Please write a note to him confirming we are booked for Friday night.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a030c95dac95|Yes, attach them to the internal message, but don't send the high-res versions t", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "a030c95dac95|Yes, please send the draft to the group and give me a copy of the one for the ma", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": false, "e": true}}
+{"key": "4f20a96beec2|Reply to him that I will call him back in an hour to discuss it.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "70aa75bfb84c|Please set a reminder for my car service pick up on Saturday morning.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "8c0bcdb64bf2|Please send a polite decline to the neighbor invitations, as I have other plans.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "a45a11c220d1|Here are the details for the rest of the group; please send the confirmation lin", "kind": "ambiguous", "verdict": null}
+{"key": "70aa75bfb84c|I need to book a table for two at that Italian place we went to.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "4f20a96beec2|Send the cancellation to him, but keep the reason vague.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "a45a11c220d1|Please book one suite for all of us, but make sure the extra bed is set up for h", "kind": "ambiguous", "verdict": null}
+{"key": "666ac7b32ec3|Push it back two days, but keep the same start time and duration.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}

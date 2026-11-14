@@ -6,3 +6,4 @@ runs/
 third_party/
 data/external/fdb/
 data/external/mib/
+.venv-speech/

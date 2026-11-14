@@ -19,8 +19,10 @@ Rules (one meeting at a time; only meetings that have dialogue-act annotation ar
   4. Standalone bck acts. A bck act counts only if its speaker's utterance containing it is bck-only (rule 3);
      a bck act inside a longer turn by the same speaker ("yeah, so I think ...") is excluded and counted.
   5. Labels. One row per lexical word of every floor utterance. A word of speaker S ending at time e is
-     "backchannel" if some standalone bck act of another speaker T != S starts in [e, e + WINDOW] (WINDOW = 1.0 s),
-     else "wait". A bck act is "matched" if it labels at least one word. Never feed/interject/take_turn; no tier.
+     "backchannel" if it is THE word a standalone bck act of another speaker T != S responds to: the latest word of
+     S ending in [st - WINDOW, st + TOL] (WINDOW = 1.0 s, TOL = 0.3 s, st = bck start), else "wait". One positive
+     per matched bck act (changed 2026-11-14 from "every word ending in [st-1, st]", which marked ~3 words early
+     and often missed the word being answered). Never feed/interject/take_turn; no tier.
   6. State. partial = the floor utterance's words so far (left-truncated to the last MAX_PARTIAL words with a
      leading "... "); history = the 2 most recent floor utterances of any speaker that ENDED before this utterance
      started (no future text leaks in), as ("user", text), each left-truncated to MAX_HIST words.
@@ -44,6 +46,7 @@ from controller.laya_questions import USER_FLOOR, state_text  # noqa: E402
 
 GAP = 1.0
 WINDOW = 1.0
+TOL = 0.3  # a backchannel may start while the speaker is still finishing a word
 MAX_PARTIAL = 48
 MAX_HIST = 24
 N_HIST = 2
@@ -192,8 +195,9 @@ def label_meeting(meeting, utts, bck, stats):
         if not b["standalone"]:
             stats["bck_in_longer_turn"] += 1
             continue
-        lo, hi = bisect.bisect_left(et_list, b["st"] - WINDOW), bisect.bisect_right(et_list, b["st"])
-        hits = [(ui, wi) for _, ui, wi in ends[lo:hi] if floor[ui]["spk"] != b["spk"]]
+        lo, hi = bisect.bisect_left(et_list, b["st"] - WINDOW), bisect.bisect_right(et_list, b["st"] + TOL)
+        cand = [(et, ui, wi) for et, ui, wi in ends[lo:hi] if floor[ui]["spk"] != b["spk"]]
+        hits = [max(cand)[1:]] if cand else []  # ONE positive: the last word the speaker finished as the listener spoke
         if hits:
             stats["bck_matched"] += 1
             words_per_match.append(len(hits))

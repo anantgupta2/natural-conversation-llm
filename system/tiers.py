@@ -19,6 +19,7 @@ CANNED = [
     (r"\b(ok|okay|got it|perfect|great|cool|sounds good|nice)\b", "Great."),
 ]
 BACKCHANNEL = "mhm"
+MAX_HISTORY = 8  # turns (4 exchanges) of history sent to the LLM
 
 
 def canned(text):
@@ -48,7 +49,7 @@ class LLMTier:
     def _messages(self, history, user_text, clarify=False, extra_system=None):
         sysp = SYSTEM_PROMPT + (" " + CLARIFY_PROMPT if clarify else "") + (" " + extra_system if extra_system else "")
         msgs = [{"role": "system", "content": sysp}]
-        for spk, txt in history:
+        for spk, txt in history[-MAX_HISTORY:]:  # bounded: long MIB clips with many replies overflowed t1's 8k context
             msgs.append({"role": "user" if spk == "user" else "assistant", "content": txt})
         msgs.append({"role": "user", "content": user_text})
         return msgs

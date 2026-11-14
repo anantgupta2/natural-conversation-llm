@@ -45,8 +45,9 @@ class LLMTier:
         self.client = AsyncOpenAI(base_url=url, api_key="EMPTY", timeout=600) if url else None
         self.max_tokens = max_tokens
 
-    def _messages(self, history, user_text, clarify=False):
-        msgs = [{"role": "system", "content": SYSTEM_PROMPT + (" " + CLARIFY_PROMPT if clarify else "")}]
+    def _messages(self, history, user_text, clarify=False, extra_system=None):
+        sysp = SYSTEM_PROMPT + (" " + CLARIFY_PROMPT if clarify else "") + (" " + extra_system if extra_system else "")
+        msgs = [{"role": "system", "content": sysp}]
         for spk, txt in history:
             msgs.append({"role": "user" if spk == "user" else "assistant", "content": txt})
         msgs.append({"role": "user", "content": user_text})
@@ -60,10 +61,10 @@ class LLMTier:
             extra_body={"chat_template_kwargs": {"enable_thinking": False}})
         return time.perf_counter() - t
 
-    async def stream(self, history, user_text, clarify=False):
+    async def stream(self, history, user_text, clarify=False, extra_system=None):
         """Async generator of text deltas. Cancel the consuming task to stop generation (barge-in)."""
         resp = await self.client.chat.completions.create(
-            model=self.model, messages=self._messages(history, user_text, clarify), max_tokens=self.max_tokens,
+            model=self.model, messages=self._messages(history, user_text, clarify, extra_system), max_tokens=self.max_tokens,
             temperature=0.7, top_p=0.8, stream=True, stream_options={"include_usage": True},
             extra_body={"chat_template_kwargs": {"enable_thinking": False}})
         try:
@@ -85,7 +86,7 @@ class FakeTier:
         await asyncio.sleep(self.ttft / 2)
         return self.ttft / 2
 
-    async def stream(self, history, user_text, clarify=False):
+    async def stream(self, history, user_text, clarify=False, extra_system=None):
         await asyncio.sleep(self.ttft)
         text = "Which one do you mean?" if clarify else f"[{self.tier}] answer to: {user_text}"
         for w in text.split():

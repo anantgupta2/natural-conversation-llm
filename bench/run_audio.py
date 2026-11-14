@@ -137,8 +137,9 @@ async def main():
             wav = input_wav(a.bench, d)
             if a.bench == "mib" and not os.path.lexists(os.path.join(od, "input.wav")):
                 os.symlink(wav, os.path.join(od, "input.wav"))  # MIB expects the original clip as input.wav
-            async with gpu_lock:
-                words = await asyncio.to_thread(asr.words, wav, os.path.join(cache_root, f"{sid}.json"))
+            # inline, not in a thread: Parakeet's CUDA-graph decoding racing Kokoro on the same GPU raised
+            # "Offset increment outside graph capture" (2/216 samples, 11-14)
+            words = asr.words(wav, os.path.join(cache_root, f"{sid}.json"))
             dur = sf.info(wav).duration
             halt = None
             if a.bench == "mib":

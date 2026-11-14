@@ -17,6 +17,7 @@ for t in v1.0_candor_pause_handling v1.0_synthetic_pause_handling v1.0_candor_tu
   [ -d $R ] || continue
   asrtask=default; [ $t = v1.0_synthetic_user_interruption ] && asrtask=user_interruption
   (cd $FDB/get_transcript && $PY asr.py --root_dir $R --task $asrtask) > $OUT/$t.asr.log 2>&1
+  [[ $t == v1.5_* ]] && (cd $FDB/get_transcript && $PY asr.py --root_dir $R --audio_name clean_output.wav) >> $OUT/$t.asr.log 2>&1
   case $t in
     *pause_handling) task=pause_handling;; *turn_taking) task=smooth_turn_taking;; *icc_backchannel) task=backchannel;;
     v1.0_synthetic_user_interruption) task=user_interruption;; *) task=behavior;;

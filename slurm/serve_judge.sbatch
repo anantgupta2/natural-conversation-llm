@@ -18,7 +18,7 @@ source /storage/home/hcoda1/1/agupta886/r-nisha3-0/llm-env/bin/activate
 CUDA_VISIBLE_DEVICES=0,1 vllm serve mistralai/Mistral-Small-3.2-24B-Instruct-2506 \
   --served-model-name judge gpt-4o-2024-08-06 gpt-4-turbo --port 8013 \
   --tokenizer-mode mistral --config-format mistral --load-format mistral --limit-mm-per-prompt '{"image":0}' \
-  --tensor-parallel-size 2 --max-model-len 16384 --gpu-memory-utilization 0.85 > $ROOT/slurm/logs/judge-$SLURM_JOB_ID.log 2>&1 &
+  --tensor-parallel-size 2 --max-model-len 32768 --gpu-memory-utilization 0.85 > $ROOT/slurm/logs/judge-$SLURM_JOB_ID.log 2>&1 &
 J=$!
 deactivate
 trap 'kill $J 2>/dev/null || true' EXIT

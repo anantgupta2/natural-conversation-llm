@@ -126,7 +126,12 @@ async def main():
     async def one(d):
         sid = os.path.basename(d)
         od = os.path.join(out_root, sid)
-        if os.path.exists(os.path.join(od, "output.wav")):
+        # (input clip, output name): FDB v1.5 also scores the reply to a clean, no-overlap copy of the input
+        jobs = [(input_wav(a.bench, d), "output.wav")]
+        if os.path.exists(os.path.join(d, "clean_input.wav")):
+            jobs.append((os.path.join(d, "clean_input.wav"), "clean_output.wav"))
+        jobs = [(w, o) for w, o in jobs if not os.path.exists(os.path.join(od, o))]
+        if not jobs:
             return
         async with sem:
             os.makedirs(od, exist_ok=True)
@@ -134,28 +139,31 @@ async def main():
                 dst = os.path.join(od, f)
                 if not os.path.lexists(dst):
                     os.symlink(os.path.join(d, f), dst)
-            wav = input_wav(a.bench, d)
             if a.bench == "mib" and not os.path.lexists(os.path.join(od, "input.wav")):
-                os.symlink(wav, os.path.join(od, "input.wav"))  # MIB expects the original clip as input.wav
-            # inline, not in a thread: Parakeet's CUDA-graph decoding racing Kokoro on the same GPU raised
-            # "Offset increment outside graph capture" (2/216 samples, 11-14)
-            words = asr.words(wav, os.path.join(cache_root, f"{sid}.json"))
-            dur = sf.info(wav).duration
-            halt = None
-            if a.bench == "mib":
-                halt = json.load(open(os.path.join(d, "answer_timestamp.json")))["answer_start_timestamp"]
-            try:
-                res = await simulate(words, ctl, tiers, speaker, canned, halt_after=halt, end_time=dur)
-            except Exception as e:
-                print(sid, "ERROR", repr(e)[:300], flush=True)
-                return
-            sf.write(os.path.join(od, "output.wav"), render(res["segments"], speaker, dur + res["shift"]), OUT_SR)
-            if a.bench == "mib":
-                padded_input(wav, res["shifted_words"], words, os.path.join(od, "padded_input.wav"))
-            json.dump(dict(segments=res["segments"], events=res["events"], n_words=len(words), shift=res["shift"]),
-                      open(os.path.join(od, "sim.json"), "w"), indent=1, default=str)
-            print(sid, len(words), "words,", len(res["segments"]), "segments:",
-                  [(round(x["start"], 2), x["kind"]) for x in res["segments"]][:6], flush=True)
+                os.symlink(input_wav(a.bench, d), os.path.join(od, "input.wav"))  # MIB expects the original clip as input.wav
+            for wav, out_name in jobs:
+                stem = out_name[:-len(".wav")]
+                # inline, not in a thread: Parakeet's CUDA-graph decoding racing Kokoro on the same GPU raised
+                # "Offset increment outside graph capture" (2/216 samples, 11-14)
+                cache = os.path.join(cache_root, f"{sid}.json" if out_name == "output.wav" else f"{sid}.{stem}.json")
+                words = asr.words(wav, cache)
+                dur = sf.info(wav).duration
+                halt = None
+                if a.bench == "mib":
+                    halt = json.load(open(os.path.join(d, "answer_timestamp.json")))["answer_start_timestamp"]
+                try:
+                    res = await simulate(words, ctl, tiers, speaker, canned, halt_after=halt, end_time=dur)
+                except Exception as e:
+                    print(sid, out_name, "ERROR", repr(e)[:300], flush=True)
+                    continue
+                sf.write(os.path.join(od, out_name), render(res["segments"], speaker, dur + res["shift"]), OUT_SR)
+                if a.bench == "mib":
+                    padded_input(wav, res["shifted_words"], words, os.path.join(od, "padded_input.wav"))
+                sim_name = "sim.json" if out_name == "output.wav" else f"sim_{stem}.json"
+                json.dump(dict(segments=res["segments"], events=res["events"], n_words=len(words), shift=res["shift"]),
+                          open(os.path.join(od, sim_name), "w"), indent=1, default=str)
+                print(sid, out_name, len(words), "words,", len(res["segments"]), "segments:",
+                      [(round(x["start"], 2), x["kind"]) for x in res["segments"]][:6], flush=True)
 
     await asyncio.gather(*(one(d) for d in dirs))
     print("DONE", out_root)

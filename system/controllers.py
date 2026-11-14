@@ -24,6 +24,9 @@ class LayaController:
         self.max_hist = max_history_turns
         self.lock = asyncio.Lock()  # one GPU, serialize calls; queueing delay counts toward latency
         self.cache = {}  # pause re-checks see the same state; answer them without another forward pass
+        for _ in range(3):  # warm-up: the first calls compile/allocate (21.8 s seen on 11-14); keep them off the clock
+            self.agent.predict(state_text([], "hello there"), USER_FLOOR)
+            self.agent.predict(state_text([], "mhm", floor="system", system_partial="Sure"), SYSTEM_FLOOR)
 
     def _pick(self, probs, paused):
         p = dict(probs)

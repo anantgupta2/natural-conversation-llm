@@ -67,6 +67,47 @@ sections below where they conflict.
   (word chunks in) and a small open TTS (system channel out, stopped mid-sentence on `YIELD`), self-hosted, no
   API. Built last (Phase 5, ~3 days); if time runs out the demo stays text.
 
+## Revision 3 (2026-11-14): baselines, ablations and eval fixes (from the baseline research pass)
+
+Overrides the baseline/ablation lists in Phases 3-4. All sources were checked by the research pass; links in
+`notes/BASELINES.md`.
+
+**Baselines (5):**
+1. Half-duplex silence timeout, Tier 2 only (`SilenceController`), swept 300-1500 ms -> latency vs. false-cut-in curve.
+2. Half-duplex + clarify-after-turn (no training): at end of turn Tier 2 is prompted to ask a clarifying question
+   if needed. Separates "clarifying helps" from "interjecting early helps"; the most important new baseline.
+3. Semantic end-of-turn detectors for TAKE_TURN only: Namo-Turn-Detector-v1-English (Apache-2.0, DistilBERT, text)
+   off the shelf, and Qwen3-1.7B P(end-of-turn | prefix) per word with a dev threshold (TurnGPT/LiveKit method).
+   LiveKit's turn-detector is excluded: its license only allows use inside LiveKit Agents.
+4. ModernBERT-large sequence classifier on the same rows (same backbone/latency as Laya; action, tier and
+   barge-in heads), plus the backchannel word-list rule for barge-in. Laya's `agent.fit()` head goes in this table.
+5. Prompted Qwen3.8-27B per tick: decision quality offline and batched; real per-tick latency reported apart.
+Zero-shot Laya (Jev stand-in) stays as one table row, not counted as a baseline. Prompted small LLMs: dropped.
+Optional if time: linear probe on Qwen3-1.7B hidden states (Freeze-Omni-style, CPU).
+
+**Ablations (5, ~8-9 GPU-h):** (a) INTERJECT vs. clarify-after-turn inside the full system (task success, time to
+correct answer, false interrupts on controls); (b) router: learned vs. Tier-2-only vs. random at matched tier mix vs.
+no Tier 0 (judge quality vs. % without Tier 2, threshold swept); (c) FEED (prefix-cache warming) on vs. off
+(floor-transfer offset, TTFR); (d) matched controls vs. the same number of unmatched unambiguous requests in
+training (false interrupts at fixed recall); (e) per-word vs. clause-boundary ticking.
+
+**Eval fixes:**
+- External test sets: CLAMBER "MC" subset (1,602 balanced require-clarification items; full utterances; no
+  license stated, research use, cite) and TEN-Turn-TestSet English (235 finished / 192 unfinished / 100 "wait"
+  commands; end of turn and yield). Optional: SLUICE-CR (MIT) for clarifying-question quality.
+- Judge and user simulator from a different model family than the generator (candidate: an Apache-2.0
+  Mistral-Small ~24B, fit on 2x L40S to be checked); 50 hand-labelled items with agreement reported.
+- Lexical-shortcut probe: TF-IDF logistic regression on the same rows; reported whatever it scores.
+- Mid-thought pause durations drawn from a distribution instead of a fixed 1.0 s; compare full curves
+  (timeout sweep vs. our threshold sweep), not single points.
+- Paired bootstrap CIs; 3 controller seeds; all components timed on the same GPU, per-component ms.
+- Report the cost of unnecessary clarifying questions on controls.
+- Related work: cite Zef-CNP (LLM-generated ambiguous vs. specific queries with counterfactuals; closest to our
+  matched controls), CLAMBER, ClariQ, SLUICE-CR, Namo/TEN/LiveKit/Easy-Turn, RouteLLM, Hybrid LLM, MIB, DuplexAct.
+  The proposal's "first decision-model turn-taking controller" claim is too broad (Namo, TEN, LiveKit are small
+  turn-taking decision models); narrow it to joint ambiguity interjection + turn-taking + barge-in in one
+  streaming controller.
+
 ## Design choices (kept small on purpose)
 
 - **Text only.** Streaming is simulated by replaying each utterance word by word with timestamps
@@ -169,7 +210,7 @@ Tables/figures from `eval/make_tables.py`; honest account of the hypotheses (met
 (synthetic data, same model as generator and judge, text only, Jev not run). If interjection misses Gate targets,
 the proposal's own fallback applies: report the router's efficiency gains as the main result.
 
-## Compute budget (target <= ~45 GPU-hours total)
+## Compute budget (target <= ~70 GPU-hours total after Revisions 2-3)
 
 | Use | Account / QOS | GPU | Est. |
 |---|---|---|---|
@@ -178,6 +219,7 @@ the proposal's own fallback applies: report the router's efficiency gains as the
 | Laya fine-tune: sweep + 3 seeds | gts-cmaclellan3 / inferno | 1x V100 or RTX6000 | 6 h |
 | Baselines + system eval (27B + 1.7B + Laya on one job) | gts-schava6-ideas_l40s / inferno | 2x L40S | 2 x 6 h |
 | Multi-turn simulation | same job as above where possible | 2x L40S | 2 x 4 h |
+| Revision 3 baselines + ablations | gts-schava6-ideas_l40s / inferno | 1-2x L40S | ~12 h |
 
 - The DGX account is used opportunistically: every 27B job is also submittable there as 1x H100 (TP=1);
   whichever starts first runs. No job is submitted to any other account.

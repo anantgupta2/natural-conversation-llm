@@ -67,6 +67,16 @@ sections below where they conflict.
   (word chunks in) and a small open TTS (system channel out, stopped mid-sentence on `YIELD`), self-hosted, no
   API. Built last (Phase 5, ~3 days); if time runs out the demo stays text.
 
+## Revision 4 (2026-11-14, user): re-scope away from clarification
+
+User: "I don't want the clarification type of thing" -> "mostly proactive interjection or saying things like hmm,
+yeah, ok. It could include clarification." So the headline behaviours are now BACKCHANNELING ("hmm / yeah / ok"
+while the user talks) and PROACTIVE INTERJECTION (system cuts in with something useful: correction, early answer,
+warning; clarification is one sub-type), on top of fast turn-taking and barge-in. Ambiguity/clarification data
+stays as one interjection sub-type, not the centre. Primary benchmarks are being re-chosen for these behaviours
+(research pass running); CLAMBER is demoted to an optional clarification sub-test. Revision 3's baseline and
+ablation lists are revised after that research returns.
+
 ## Revision 3 (2026-11-14): baselines, ablations and eval fixes (from the baseline research pass)
 
 Overrides the baseline/ablation lists in Phases 3-4. All sources were checked by the research pass; links in

@@ -171,11 +171,15 @@ def main():
     ap.add_argument("--raw", default=os.path.join(root, "raw"))
     ap.add_argument("--out", default=os.path.join(root, "splits"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--allow-unverified", action="store_true", help="fall back to raw <kind>.jsonl if not filtered")
     a = ap.parse_args()
     items = []
     for kind in ("ambiguous", "simple", "endturn", "bargein"):
-        p = os.path.join(a.raw, f"{kind}.jsonl")
+        p = os.path.join(a.raw, f"{kind}.verified.jsonl")  # LLM-filtered items (data/verify_llm.py)
+        if not os.path.exists(p) and a.allow_unverified:
+            p = os.path.join(a.raw, f"{kind}.jsonl")
         if os.path.exists(p):
+            print("reading", p)
             items += [json.loads(l) for l in open(p) if l.strip()]
     # dedupe near-identical requests (generator repeats itself across batches)
     seen, uniq = set(), []

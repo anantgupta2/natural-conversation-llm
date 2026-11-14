@@ -67,6 +67,29 @@ sections below where they conflict.
   (word chunks in) and a small open TTS (system channel out, stopped mid-sentence on `YIELD`), self-hosted, no
   API. Built last (Phase 5, ~3 days); if time runs out the demo stays text.
 
+## Revision 5 (2026-11-14, user): evaluation = Full-Duplex-Bench + MIB; AMI backchannel labels
+
+Overrides the evaluation parts of Revisions 1-4 and the "text core, voice demo only" decision.
+- **Primary benchmarks:** Full-Duplex-Bench v1 (727 items: pause handling, backchannel timing vs. human
+  distribution, smooth turn-taking, user interruption; CC BY-NC 4.0) + v1.5 (~500 items: interruption vs. user
+  backchannel / talking to others / background speech -> our continue vs. yield) and MIB (600 GSM8K spoken
+  solutions with/without an error; interject inside the error window; Apache-2.0) for proactive interjection.
+- **The voice front end is now in the evaluated loop:** benchmark audio -> streaming ASR with word timestamps
+  (real ASR delay included in every latency) -> controller -> tiers -> TTS placed at its timestamp in output.wav,
+  so the unmodified benchmark scripts score it. Deterministic metrics (TOR, frequency, JSD, latency) are
+  comparable to published systems (Moshi, Freeze-Omni, Gemini Live, GPT-Realtime, ...); metrics that use a GPT
+  judge are re-scored with our open judge and reported as not comparable.
+- **Backchannel labels from AMI** (CC BY 4.0, human `bck` dialogue acts with word timings): per-word rows
+  "a backchannel starts within a window after this word", mixed with synthetic user-assistant data. AMI is
+  4-person meetings, a stated domain gap.
+- **Synthetic data still covers** what no public set does: early answers, warnings and clarifying interjections
+  with timing labels, corrections outside math, barge-in during real assistant replies, and FEED's effect on TTFR.
+- **Baselines:** published FDB / MIB system scores (free to compare), our 700 ms silence timeout, the ModernBERT
+  classifier on the same rows, and zero-shot Laya. Revision 3's ablations stand where they still apply (router,
+  FEED, per-word ticking); the clarification-specific ones become one sub-type.
+- TurnBench, SID-Bench, ProVoice-Bench and FLEXI are optional extras, not planned.
+- Sources: notes/BENCHMARKS.md.
+
 ## Revision 4 (2026-11-14, user): re-scope away from clarification
 
 User: "I don't want the clarification type of thing" -> "mostly proactive interjection or saying things like hmm,

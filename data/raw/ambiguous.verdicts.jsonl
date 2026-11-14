@@ -1,0 +1,73 @@
+{"key": "309ea62039c2|Let's look at the outliers in my recent runs to see if I was injured.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "b4caf8b63bae|Train a classifier using the image dataset and show me the confusion matrix.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "4d389bf9b200|I need a summary of the statistical significance for the new campaign data.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "b4caf8b63bae|Highlight the rows where the profit margin is below 15% in the sheet.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "017e5bb7759e|I think we should combine the files into a single table for the report.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d33d46aa72e9|Help me plan a three-day trip to Orlando for my family of four.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "23b7b353eeae|I believe I booked a place to stay in Paris. Would you mind retrieving the confi", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "23b7b353eeae|I seem to have a car rental reserved for the airport. Could you check if the mil", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "6f6ffcae79f8|Find a hotel in San Francisco near the conference center that allows late check-", "kind": "ambiguous", "verdict": {"a": true, "b": false, "c": true, "d": true, "e": true}}
+{"key": "a1a34f190951|Run a significance test on the A/B results and tell me if we should ship the new", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a1a34f190951|Extract the top 10 products by sales from the last quarter and export to Excel w", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "309ea62039c2|Can you help me clean up the messy data in there before I run the regression?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a1a34f190951|Plot the loss curve for the final run so I can attach it to the report immediate", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "4d389bf9b200|Plot the trend for my resting heart rate over the last month.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "23b7b353eeae|The midday one sounds suitable for my schedule. Please hold that seat for me.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "017e5bb7759e|Please run the model and tell me how well it performs on the test set.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "a1a34f190951|Calculate the retention rate for the cohort and put it in a bar chart for the da", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "3b5e3f15efa0|Check if there's a train leaving here to the city center, I don't want to deal w", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "0c5e8540568a|Please clean up the data and show me how the numbers look now.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "b4caf8b63bae|Calculate the mean response time for the API logs from last week.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "6f6ffcae79f8|I need a rental car for my quarterly sales trip to Denver, something reliable bu", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": false, "d": false, "e": true}}
+{"key": "4d389bf9b200|Make a chart of my monthly spending for the last year.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "f5d5989f283e|Can you plot the conversion rates for the test results we just discussed?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "309ea62039c2|Break down the spending by category so I can see where I'm overspending on food.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f5d5989f283e|Please summarize the key findings from the recent data cleaning report I sent yo", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "b4caf8b63bae|Plot the accuracy curve for the run with the lowest validation error.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "d33d46aa72e9|Can you reserve the second one for three nights starting next Tuesday?", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "309ea62039c2|Please calculate the compound interest on my savings account balance for the pas", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "0c5e8540568a|My spreadsheet has too many blank rows, can you just delete them all for me?", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "f5d5989f283e|I need you to clean up the spreadsheet by removing all the duplicate entries in ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "f5d5989f283e|Generate a statistical summary of the data in the shared folder for my weekly re", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "6f6ffcae79f8|Book me a flight from Austin to Chicago for next Tuesday morning, departing befo", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "42ebdccc31f6|Clean up the dataset and remove any rows that look suspicious to me before I run", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "0c5e8540568a|I need to plot the trends, but I'm not sure which columns to pick for the x-axis", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "6f6ffcae79f8|Set up a train itinerary from Boston to Washington for my board presentation nex", "kind": "ambiguous", "verdict": {"a": true, "b": false, "c": false, "d": true, "e": true}}
+{"key": "a1a34f190951|Compare the schema of the input and output tables and highlight the missing fiel", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": true, "e": true}}
+{"key": "42ebdccc31f6|Train a random forest on the churn data and tell me which features matter most.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "58bfff4af1f7|Good morning, could you please reserve a table at the restaurant for six people ", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "3b5e3f15efa0|Get me a hotel near the airport for the layover, I just want a place to crash fo", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "3b5e3f15efa0|Cancel that Kyoto booking and put me in the alternative you mentioned, I need to", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": false, "d": false, "e": true}}
+{"key": "017e5bb7759e|I am a bit confused about the outlier detection results, could you highlight the", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "4d389bf9b200|Can you show me the accuracy score for the latest model run?", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": false, "e": false}}
+{"key": "fea4f533f820|Can you check availability for a rental car in the city where my mom lives?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "58bfff4af1f7|Could you find a rental car that fits our luggage and two adults for that durati", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": false, "e": true}}
+{"key": "d33d46aa72e9|Please find me a train ticket from Chicago to New York for this Saturday.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "42ebdccc31f6|Plot the conversion rates for me and make it look presentable for the exec deck.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "d33d46aa72e9|I want to book a flight to Denver next Friday morning for one passenger.", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": true, "e": true}}
+{"key": "3b5e3f15efa0|Book a rental car for the weekend, I need something that can fit four people and", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": false, "e": true}}
+{"key": "42ebdccc31f6|Combine them into one dataframe and calculate the growth percentage for me quick", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "58bfff4af1f7|Please arrange a taxi from the airport to our accommodation for Friday afternoon", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "5305fb45b97c|Please go ahead and book that ticket for me now.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "5305fb45b97c|I want to fly from Chicago to Seattle, but I'm not sure which airline is best.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": false, "e": true}}
+{"key": "58bfff4af1f7|Do you think the train would be more comfortable than the plane for my journey t", "kind": "ambiguous", "verdict": {"a": false, "b": true, "c": true, "d": true, "e": true}}
+{"key": "2661f9d08ac7|Can you check if Mark and Sarah have matching hotel room preferences for the qui", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "58bfff4af1f7|I would like to book a hotel room with an ocean view for my stay in Miami next m", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "0c5e8540568a|Can you summarize the results so I can tell my boss what happened?", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": false, "e": true}}
+{"key": "3b5e3f15efa0|Grab me the next direct out to Denver, I need to be there by Tuesday morning for", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "2e44ec337feb|Get me the cancellation policy for the expensive place.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "fea4f533f820|Book me a flight to his office location for the first week of next month.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "c8b8eda66ea6|Please cancel the non-essential bookings for my upcoming travel dates.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "2e44ec337feb|Swap the order of the cities so the flight costs are lower.", "kind": "ambiguous", "verdict": {"a": true, "b": false, "c": true, "d": true, "e": false}}
+{"key": "245ebad47caa|I need to know how well the model is generalizing, so please calculate the F1 sc", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "2e44ec337feb|Book me a rental car for the weekend, make sure it's automatic transmission.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": false}}
+{"key": "c8b8eda66ea6|Show me the places that have a business center nearby.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "fea4f533f820|I need to book a flight to Portland for my sister's baby shower this weekend.", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}
+{"key": "d3ca1d7eb6e4|Can you add the one I mentioned first to my itinerary for next week please?", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "5305fb45b97c|I might need to change my dates, so look up the cancellation policy for me.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "d3ca1d7eb6e4|I think I'll just take the cheaper option for now since I'm on a tight budget fo", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "245ebad47caa|Please group the orders by region and give me the mean amount so I can compare p", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "2661f9d08ac7|Please schedule a car service for him and my colleague Dave, who is also arrivin", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "2e44ec337feb|Upgrade the second one to first class if it's under fifty bucks.", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "245ebad47caa|I think imputation is better for keeping my sample size, so please fill in the m", "kind": "ambiguous", "verdict": {"a": false, "b": false, "c": true, "d": true, "e": true}}
+{"key": "862672443e90|Okay, drop the outliers from it and rerun the linear regression immediately, I n", "kind": "ambiguous", "verdict": {"a": true, "b": true, "c": true, "d": true, "e": true}}

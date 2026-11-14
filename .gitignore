@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 slurm/logs/
 runs/
+third_party/
+data/external/fdb/
+data/external/mib/

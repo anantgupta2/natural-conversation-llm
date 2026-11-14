@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 slurm/logs/
 runs/
+data/external/*/repo/.git

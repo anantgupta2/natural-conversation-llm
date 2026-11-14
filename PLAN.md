@@ -91,6 +91,19 @@ no Tier 0 (judge quality vs. % without Tier 2, threshold swept); (c) FEED (prefi
 (floor-transfer offset, TTFR); (d) matched controls vs. the same number of unmatched unambiguous requests in
 training (false interrupts at fixed recall); (e) per-word vs. clause-boundary ticking.
 
+**User decisions (2026-11-14):** narrow the novelty claim (as below); judge + user simulator from a different
+open model family, with 50 hand-labelled items; external test sets = CLAMBER MC + TEN-Turn-TestSet English
+(no team-written pairs, no SLUICE-CR). **User, later the same day: use available benchmarks.** So the PRIMARY test
+sets are the public ones, and the synthetic test split is secondary (the only source for interjection timing,
+matched-control false interrupts and barge-in):
+- CLAMBER (data/external/clamber, 3,202 items, `require_clarification` 0/1, MC subset 1,602 = headline):
+  each question is streamed word by word; scored on whether and where the controller interjects (no gold
+  earliest point, so timing is reported on synthetic only). Lines are JSON strings encoded twice.
+- TEN-Turn-TestSet English (data/external/ten, finished / unfinished / wait .txt): unfinished -> must not
+  take_turn at the pause; finished -> take_turn; wait commands -> yield when said over the system.
+- Judge + user simulator: mistralai/Mistral-Small-3.2-24B-Instruct-2506 (Apache-2.0, not gated, ~55 GB bf16,
+  TP=2 on 2x L40S; vLLM flags --tokenizer_mode mistral --config_format mistral --load_format mistral).
+
 **Eval fixes:**
 - External test sets: CLAMBER "MC" subset (1,602 balanced require-clarification items; full utterances; no
   license stated, research use, cite) and TEN-Turn-TestSet English (235 finished / 192 unfinished / 100 "wait"

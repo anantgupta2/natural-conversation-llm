@@ -44,10 +44,11 @@ sections below where they conflict.
     `TAKE_TURN` = the user's turn is semantically complete, respond now. This replaces the silence timeout.
   - system has the floor and the user starts typing/speaking: `CONTINUE` (user is backchanneling) or `YIELD`
     (real barge-in: stop output within one chunk, keep what was already said in the history, listen).
-- **Speculative generation for speed.** `FEED` starts Tier 1/Tier 2 generation on the partial utterance. On
-  `TAKE_TURN`, if the final utterance only extends the fed prefix without changing the request (checked by
-  the controller's `tier`/`same-intent` question), the buffered stream is released at once; otherwise it is
-  cancelled and regenerated on a cached prefix. Outputs are always streamed.
+- **FEED = prefix-cache warming (changed 2026-11-14, for user review).** FEED sends the partial utterance to the
+  chosen tier as a 1-token request, so vLLM's prefix cache already holds it when the turn is taken; the final
+  request then only prefills the new words. No Tier 2 output is ever wasted. Measured as the TTFR difference with
+  FEED on vs. off. Full speculative generation (release a pre-generated reply on a hit) is dropped: it needs a
+  same-intent check and wastes Tier 2 tokens on misses. Outputs are always streamed.
 - **Latency budget** (reported per component): controller <= 50 ms; Tier 0 immediate; Tier 1 first token
   <= 150 ms; Tier 2 first token <= 500 ms after end of turn, lower on a speculation hit.
 - **Data additions** (Phase 1): (a) end-of-turn items: complete utterances vs. the same utterance cut at a
@@ -56,7 +57,7 @@ sections below where they conflict.
   About +400 requests; prefix labels grow to roughly 15k.
 - **Metrics additions** (Phase 4): floor-transfer offset (time from true end of turn to first system output),
   false cut-in rate (system starts before the user is done), yield accuracy and barge-in stop latency,
-  speculation hit rate and wasted Tier 2 tokens.
+  FEED effect on TTFR (on vs. off).
 - **Baseline addition**: half-duplex now means silence-timeout endpointing (700 ms after the last word), the
   standard pipeline; it has no interjection, no barge-in handling beyond hard stop.
 - **Cost**: about +10 GPU-hours (speculation wastes some Tier 2 tokens; one extra eval pass). Target <= ~55.
@@ -101,6 +102,14 @@ RUNS.md      job tracker      RESULTS.md   numbers of record
   `take_turn` (class prior, as the model card warns); tier 5/12; barge-in continue/yield 4/5.
   **CPU latency 855 ms median (4 cores)**: too slow for per-word ticking, so the controller runs on a GPU in the
   evaluated system; CPU latency is reported as a finding.
+
+## Runtime (built 2026-11-14)
+
+`system/duplex.py` (asyncio session: per-word ticks, pause detection 0.2 s, mid-thought pause 1.0 s, fallback
+take-turn 2.0 s, interject -> Tier 1 clarifying question and the user stops; barge-in with per-word
+continue/yield), `system/controllers.py` (Laya, Oracle = gold-label ceiling, Silence = half-duplex 700 ms
+baseline), `system/tiers.py` (canned Tier 0, streaming vLLM Tier 1/2 with FEED warming, Fake tiers for tests).
+Evals run at speed 1.0 (real time). Tests: `data/test_label_prefixes.py`, `system/test_duplex.py`.
 
 ## Phases
 

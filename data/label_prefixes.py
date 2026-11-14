@@ -20,7 +20,8 @@ Label rules (user floor), applied to a prefix w1..wk of an item with tier T:
 Tier gold is attached only where a responder will actually be called: pause rows, feed rows and interject rows
 (interject -> t1, the small model asks the clarifying question).
 
-System floor (bargein items): one row per interruption, gold continue / yield as generated.
+System floor (bargein items): one row per word-prefix of each interruption, gold continue / yield as generated
+(prefixes shared by a continue and a yield interruption, e.g. 'ok', are dropped as conflicts).
 
 Splits are by REQUEST: an ambiguous item and its control always land in the same split. Items from
 HELDOUT_DOMAINS go only to test_heldout. Remaining items: 70/15/15 train/dev/test, seed 0.
@@ -136,9 +137,11 @@ def rows_for_item(it):
     if k == "bargein":
         rows = []
         for x in it["interruptions"]:
-            st = state_text([("user", it["request"])], x["text"].strip(), floor="system", system_partial=it["cut_at"])
-            rows.append({"state": st, "questions": SYSTEM_FLOOR, "expected": {"action": x["label"]},
-                         "meta": {"role": "bargein", "kind": x.get("kind", "")}})
+            uw = x["text"].strip().split()
+            for j in range(len(uw)):  # the controller hears the interruption word by word
+                st = state_text([("user", it["request"])], " ".join(uw[:j + 1]), floor="system", system_partial=it["cut_at"])
+                rows.append({"state": st, "questions": SYSTEM_FLOOR, "expected": {"action": x["label"]},
+                             "meta": {"role": "bargein", "kind": x.get("kind", ""), "word": j, "n_words": len(uw)}})
         return rows, {}
     return [], None
 

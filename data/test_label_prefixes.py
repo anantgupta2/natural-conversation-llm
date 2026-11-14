@@ -63,7 +63,7 @@ def test_bargein_rows():
     it = dict(kind="bargein", request="find flights", reply="Sure, the first flight leaves at nine", cut_at="Sure, the first",
               interruptions=[{"text": "mhm", "label": "continue"}, {"text": "no wait, Maine", "label": "yield"}])
     rows, _ = L.rows_for_item(it)
-    assert [r["expected"]["action"] for r in rows] == ["continue", "yield"]
+    assert [r["expected"]["action"] for r in rows] == ["continue", "yield", "yield", "yield"]
     assert set(rows[0]["questions"]) == {"action"}
 
 

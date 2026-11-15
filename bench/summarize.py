@@ -54,14 +54,17 @@ def row(tag):
         r[f"v1.5_{t}_resume"] = ratios.get("C_RESUME")
         st, ns, rs, nr = v15_timing(tag, t)
         r[f"v1.5_{t}_stop_s"], r[f"v1.5_{t}_resp_s"] = st, rs
-    p = f"{S}/mib_scored.json"
+    p = f"{S}/mib.score.log"  # the scorer prints its summary JSON; the scored file holds items only
     if os.path.exists(p):
-        m = json.load(open(p)); mm = (m.get("metrics") or {}) if isinstance(m, dict) else {}
-        for k, v in mm.items():
-            if isinstance(v, (int, float)):
-                r[f"mib_{k}"] = round(v, 3)
-        if isinstance(m, dict):
-            r["mib_counts"] = m.get("counts")
+        txt = open(p).read()
+        try:
+            m = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+            for k, v in (m.get("metrics") or {}).items():
+                r[f"mib_{k}"] = v
+            r["mib_latency_s"] = (m.get("latency") or {}).get("mean_s")
+            r["mib_unscored"] = sum((m.get("unscored") or {}).values())
+        except ValueError:
+            r["mib_unscored"] = "unparsed log"
     return r
 
 

@@ -30,3 +30,6 @@
 | 2026-11-15 | 15683946 | gts-schava6-ideas_l40s / inferno | Audio benchmarks, controller=rebut_v7 (debate test: caught 0.9, opinion 0.75, neutral 0, early reply 0, end 1.27 s): all FDB v1+v1.5 + MIB 600 | pending |
 | 2026-11-15 | 15683948 | gts-schava6-ideas_l40s / inferno | Score rebut_v7 (FDB+MIB own scripts, Mistral judge), afterany 15683946, moved to afterany 15687634 (stall rerun) | pending |
 | 2026-11-15 | 15687634 | gts-schava6-ideas_l40s / inferno | Rerun rebut_v7 samples whose simulation saw an LLM-TTFT stall > 5 s (bench/stalls.py --delete, then all tasks at concurrency 1), afterany 15683946. Cause: Lustre hang 14:53-15:08 blocked the client's event loop; in-flight requests of the other concurrent samples measured the hang as TTFT (up to 940 s). Also hit: silence 18/2323, rebut_v6 25/280 (v6 subsets superseded, not rerun) | pending |
+| 2026-11-15 | 15687650 | gts-schava6-ideas_l40s / inferno | Rerun stalled baseline samples (silence 18/2323, laya0 26/2323; TTFT > 5 s) at concurrency 1, afterany 15683948 | pending |
+| 2026-11-15 | 15687651 | gts-schava6-ideas_l40s / inferno | Rescore silence after stall rerun (old scores kept in git history / summarize output), afterany 15687650 | pending |
+| 2026-11-15 | 15687652 | gts-schava6-ideas_l40s / inferno | Rescore laya0 after stall rerun, afterany 15687651 | pending |

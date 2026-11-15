@@ -59,20 +59,40 @@ TURN_PROMPT_STRICT = ("You monitor a live spoken conversation. The user has paus
                       "exactly WAIT, or REPLY: followed by the assistant's spoken reply." + _REPLY_RULE)
 CHECK_MAX_TOKENS = 80
 MIN_WORDS_BETWEEN_BC = 10
+SYNTH_MAX_S = 1.5  # a synthesis slower than this is re-measured once (see Speaker)
 
 
 class Speaker:
-    """Text -> (duration_s, synth_s). Wraps a TTS so the sim knows how long speech lasts and how long synthesis took."""
+    """Text -> (duration_s, synth_s). Wraps a TTS so the sim knows how long speech lasts and how long synthesis took.
 
-    def __init__(self, tts):
+    Synthesis time is measured once per text and cached, so a slow first call would be charged to every later use of
+    that text (11-15: the first "mhm" of a process took 10-48 s on a cold Kokoro, and every backchannel of that run
+    then started that late and held the floor meanwhile). Hence: warm the TTS up, pre-measure the backchannel
+    tokens, and re-measure any synthesis slower than SYNTH_MAX_S (a cold start or a filesystem hang), keeping the
+    faster of the two.
+    """
+
+    def __init__(self, tts, warm=True):
         self.tts = tts
         self.cache = {}
+        if warm:
+            for _ in range(2):
+                tts("Hello there, this is a short warm-up sentence for the speech synthesizer.")
+            for tok in BACKCHANNEL_TOKENS:
+                self.measure(tok)
+
+    def _synth(self, text):
+        t = time.perf_counter()
+        audio, sr = self.tts(text)
+        return audio, sr, time.perf_counter() - t
 
     def measure(self, text):
         if text not in self.cache:
-            t = time.perf_counter()
-            audio, sr = self.tts(text)
-            self.cache[text] = (audio, sr, len(audio) / sr, time.perf_counter() - t)
+            audio, sr, synth = self._synth(text)
+            if synth > SYNTH_MAX_S:
+                audio, sr, synth2 = self._synth(text)
+                synth = min(synth, synth2)
+            self.cache[text] = (audio, sr, len(audio) / sr, synth)
         _, _, dur, synth = self.cache[text]
         return dur, synth
 
@@ -138,7 +158,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         start = max(t_ready + first_synth, sys_until)
         segs.append(dict(start=start, end=start + dur, text=text, kind=kind))
         cur_seg, sys_until = len(segs) - 1, start + dur
-        events.append(dict(t=start, ev="speak", kind=kind, text=text[:80]))
+        events.append(dict(t=start, ev="speak", kind=kind, text=text[:80], ready=t_ready, synth=first_synth))
         return start
 
     async def respond(t_dec, d, interject=False):

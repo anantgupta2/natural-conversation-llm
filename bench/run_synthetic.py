@@ -42,7 +42,7 @@ def interruptions(items):
 def make_controller(name, split):
     if name == "silence":
         return SilenceController(0.7)
-    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5", "rebut_v6"):
+    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5", "rebut_v6", "rebut_v7"):
         # v1 (11-15 first try): one end-of-turn check at 0.8 s -> early replies; rebut = two-stage (0.8 strict, 1.6);
         # v3 = rebuts one-sided claims too, long pause 1.2 s (rebutted 7/8 opinions but in barrages, nitpicked facts);
         # v4 = v3 + no nitpicking + skip the next sentence check after an interjection
@@ -55,7 +55,12 @@ def make_controller(name, split):
               # v6 = v5 + cancel a reply that has not started playing when the user resumes (F3/O6 replied after
               # the user's next sentence had begun: checks run until the next word + 0.3 s detection delay)
               "rebut_v6": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
-                           "decide_temperature": 0.0, "drop_if_resumed": True}}.get(name, {})
+                           "decide_temperature": 0.0, "drop_if_resumed": True},
+              # v7 = v6 + no strict (short-pause) turn end after a cut-in this turn: in v6 the user's next sentence
+              # after an interjection read as a hand-over -> a full reply that was then yielded (3/28 items)
+              "rebut_v7": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
+                           "decide_temperature": 0.0, "drop_if_resumed": True,
+                           "no_strict_after_interject": True}}.get(name, {})
         return RebutController("convaiinnovations/laya", **kw)
     if name == "laya0":
         return LayaController("convaiinnovations/laya")

@@ -158,10 +158,11 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
 
     last_bc_at = -10 ** 9  # word index of the last backchannel
     skip_checks = 0  # sentence-end checks still skipped after an interjection (no barrage of rebuttals)
+    interjected = False  # the system cut in during this user turn (reset when it takes the turn)
 
     async def check(t_dec):
         """Point boundary: the LLM decides whether to cut in (rebuttal/correction) or pass. Decision time = TTFT."""
-        nonlocal partial, fed, overlap_words, last_bc_at, skip_checks
+        nonlocal partial, fed, overlap_words, last_bc_at, skip_checks, interjected
         if skip_checks > 0:
             skip_checks -= 1
             events.append(dict(t=t_dec, ev="check_skipped"))
@@ -180,6 +181,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             return False
         start = await say(reply, t_dec + ttft, "interject")
         skip_checks = getattr(controller, "skip_after_interject", 0)
+        interjected = True
         events.append(dict(t=t_dec, ev="interject", via="check", ttft=ttft, start=start))
         history.extend([("user", user_text), ("assistant", reply)])
         partial, fed, overlap_words = [], set(), []
@@ -188,7 +190,11 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
     async def turn_check(t_dec, stage="normal", resume_at=None):
         """resume_at: when the system hears the user speak again (None: no more user words). With the controller's
         drop_if_resumed, a reply whose audio would start after that is cancelled, as a real system would."""
-        nonlocal partial, fed, overlap_words, skip_checks
+        nonlocal partial, fed, overlap_words, skip_checks, interjected
+        if stage == "strict" and interjected and getattr(controller, "no_strict_after_interject", False):
+            # the user kept talking after our cut-in: their next words are not a hand-over to us
+            events.append(dict(t=t_dec, ev="turn_check_skipped", stage=stage))
+            return False
         user_text = " ".join(partial)
         prompt = TURN_PROMPT_STRICT if stage == "strict" else TURN_PROMPT
         reply, ttft = await _llm_decide(tiers["t2"], history, user_text, prompt, "REPLY:",
@@ -202,7 +208,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                 events.append(dict(t=resume_at, ev="reply_dropped", stage=stage, planned=planned))
                 return False
         start = await say(reply, t_dec + ttft, "answer")
-        skip_checks = 0
+        skip_checks, interjected = 0, False
         events.append(dict(t=t_dec, ev="take_turn", via="turn_check", stage=stage, tier="t2", ttft=ttft, start=start))
         history.extend([("user", user_text), ("assistant", reply)])
         partial, fed, overlap_words = [], set(), []

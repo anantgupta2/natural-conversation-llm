@@ -118,8 +118,9 @@ class RebutController(LayaController):
     complete vs. incomplete turns, so turn ends are left to the LLM."""
 
     def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, long_pause_s=1.6,
-                 q_pause_s=0.4, check_style="default", skip_after_interject=0, decide_temperature=None, drop_if_resumed=False, **kw):
+                 q_pause_s=0.4, check_style="default", skip_after_interject=0, decide_temperature=None, drop_if_resumed=False, no_strict_after_interject=False, **kw):
         super().__init__(path, **kw)
+        self.no_strict_after_interject = no_strict_after_interject  # after a cut-in, only long pauses/questions end the turn
         self.drop_if_resumed = drop_if_resumed  # cancel a reply not yet playing when the user speaks again
         self.decide_temperature = decide_temperature  # LLM temperature for PASS/INTERRUPT and WAIT/REPLY (None: 0.7)
         self.skip_after_interject = skip_after_interject  # sentence-end checks skipped after an interjection

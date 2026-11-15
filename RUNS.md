@@ -19,4 +19,5 @@
 | 2026-11-14 | 15644556 | gts-schava6-ideas_l40s / inferno | Rescore silence MIB only (ONLY=mib) | done 17m: judge OK; 119 verdicts unparsed (word not label) -> bench/mib_score.py adapter, rescored offline: F1 13.3 |
 | 2026-11-14 | 15648661 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only; ASR via bench/mib_asr.py (local attention for files > 10 min) | failed 12m: long files OK, but reverting attention broke the model -> separate long-audio model |
 | 2026-11-14 | 15649333 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (separate local-attention model for >10 min audio) | failed 18m: illegal memory access on a short file; suspect expandable_segments + CUDA-graph decoding, removed |
-| 2026-11-14 | 15650016 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (no expandable_segments) | pending |
+| 2026-11-14 | 15650016 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (no expandable_segments) | failed 8m: same crash on 4th file; real cause = wrapper's torch.cuda.empty_cache() vs CUDA-graph decoder, removed |
+| 2026-11-14 | 15650207 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (wrapper without empty_cache) | pending |

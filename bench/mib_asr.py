@@ -18,7 +18,7 @@ _long_model = None  # separate copy with local attention; switching one model ba
 
 def transcribe_audio_file(audio_path, asr_model):
     global _long_model
-    import soundfile as sf, torch
+    import soundfile as sf
     if sf.info(str(audio_path)).duration > LONG_S:
         if _long_model is None:
             import nemo.collections.asr as nemo_asr
@@ -26,10 +26,8 @@ def transcribe_audio_file(audio_path, asr_model):
             _long_model.change_attention_model("rel_pos_local_attn", [256, 256])
             _long_model.change_subsampling_conv_chunking_factor(1)
         asr_model = _long_model
-    try:
-        return _orig(audio_path, asr_model)
-    finally:
-        torch.cuda.empty_cache()
+    # no torch.cuda.empty_cache() here: it freed memory the CUDA-graph TDT decoder still used (illegal memory access)
+    return _orig(audio_path, asr_model)
 
 
 asr.transcribe_audio_file = transcribe_audio_file

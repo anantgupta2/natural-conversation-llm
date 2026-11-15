@@ -42,6 +42,9 @@ def interruptions(items):
 def make_controller(name, split):
     if name == "silence":
         return SilenceController(0.7)
+    if name == "rebut":
+        from system.controllers import RebutController
+        return RebutController("convaiinnovations/laya")
     if name == "laya0":
         return LayaController("convaiinnovations/laya")
     if name.startswith("laya:"):

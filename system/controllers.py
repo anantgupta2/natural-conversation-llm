@@ -95,3 +95,44 @@ class SilenceController:
 
     async def decide_system(self, history, user_text, system_partial):
         return dict(action="yield", p_action={}, ms=0.0)
+
+
+# ---------------------------------------------------------------- rebuttal controller (v2, 2026-11-15)
+# Laya decides WHEN (turn complete? is overlapping speech addressed to me?) with simple yes/no questions;
+# the LLM decides WHETHER to cut in and WHAT to say at each point boundary (action "check", see bench/audio_sim.py).
+
+Q_ADDRESSED = {"type": "noul",
+               "instructions": "The assistant is speaking. Is the user's new speech a request for the assistant to stop or change what it is saying?",
+               "criteria": {"false": "only a backchannel like 'mhm', 'yeah', 'ok', 'right', or speech to someone else, or background talk",
+                            "true": "a correction, objection, new question or request directed at the assistant"}}
+POINT_END = (".", "?", "!")
+
+
+class RebutController(LayaController):
+    """User floor: a word ending a sentence -> "check" (the LLM rebuts/corrects or passes). At a pause of
+    turn_pause_s (q_pause_s after a question) -> one "turn_check" per pause (the LLM replies or passes).
+    System floor: yield iff zero-shot Laya says the overlapping speech is addressed to the assistant
+    (p >= yield_tau). Zero-shot Laya separated barge-ins from 'mhm'/side talk on a hand check, but not
+    complete vs. incomplete turns, so turn ends are left to the LLM."""
+
+    def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, q_pause_s=0.4, **kw):
+        super().__init__(path, **kw)
+        self.yield_tau, self.turn_pause_s, self.q_pause_s = yield_tau, turn_pause_s, q_pause_s
+        self._asked = None  # partial text for which this pause's turn_check was already issued
+
+    async def decide_user(self, history, partial, paused, pause_s=0.0):
+        out = dict(tier="t2", p_action={}, p_tier={}, ms=0.0)
+        if not paused:
+            self._asked = None
+            return dict(out, action="check" if partial.rstrip().endswith(POINT_END) else "wait")
+        need = self.q_pause_s if partial.rstrip().endswith("?") else self.turn_pause_s
+        if pause_s >= need and self._asked != partial:
+            self._asked = partial
+            return dict(out, action="turn_check")
+        return dict(out, action="wait")
+
+    async def decide_system(self, history, user_text, system_partial):
+        st = state_text(history[-self.max_hist:], user_text, floor="system", system_partial=system_partial)
+        r, ms = await self._predict(st, {"addressed": Q_ADDRESSED})
+        p = r["answers"]["addressed"]["noul"]
+        return dict(action="yield" if p >= self.yield_tau else "continue", p_action={"addressed": p}, ms=ms)

@@ -62,10 +62,10 @@ class LLMTier:
             extra_body={"chat_template_kwargs": {"enable_thinking": False}})
         return time.perf_counter() - t
 
-    async def stream(self, history, user_text, clarify=False, extra_system=None):
+    async def stream(self, history, user_text, clarify=False, extra_system=None, max_tokens=None):
         """Async generator of text deltas. Cancel the consuming task to stop generation (barge-in)."""
         resp = await self.client.chat.completions.create(
-            model=self.model, messages=self._messages(history, user_text, clarify, extra_system), max_tokens=self.max_tokens,
+            model=self.model, messages=self._messages(history, user_text, clarify, extra_system), max_tokens=max_tokens or self.max_tokens,
             temperature=0.7, top_p=0.8, stream=True, stream_options={"include_usage": True},
             extra_body={"chat_template_kwargs": {"enable_thinking": False}})
         try:
@@ -87,9 +87,11 @@ class FakeTier:
         await asyncio.sleep(self.ttft / 2)
         return self.ttft / 2
 
-    async def stream(self, history, user_text, clarify=False, extra_system=None):
+    async def stream(self, history, user_text, clarify=False, extra_system=None, max_tokens=None):
         await asyncio.sleep(self.ttft)
         text = "Which one do you mean?" if clarify else f"[{self.tier}] answer to: {user_text}"
+        if extra_system and "PASS" in extra_system:  # point check: rebut only when the user says something "wrong"
+            text = "No, that is wrong." if "wrong" in user_text.lower() else "PASS"
         for w in text.split():
             yield w + " "
             await asyncio.sleep(self.per_tok)

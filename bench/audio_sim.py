@@ -10,6 +10,8 @@ Behaviour (same rules as system/duplex.py):
                 after the user's last word the system takes the turn by FALLBACK_S at the latest.
   system floor: a user word that arrives while the system is speaking -> decide_system; yield truncates the
                 system's audio right there (stop latency = controller ms).
+  check       : a point just ended (controller action "check"): the LLM decides to cut in with a rebuttal or
+                correction (spoken as an interjection) or PASS (then maybe a backchannel). Decision time = its TTFT.
   halt_after  : MIB protocol. After this input time, the user stream pauses while the system speaks and resumes
                 HALT_RESUME_S after the system stops; the shift is applied to all later user words.
 Outputs: segments [{start, end, text, kind}] plus an event log. Rendering to wav is done by the caller.
@@ -25,6 +27,18 @@ BACKCHANNEL_TOKENS = ["mhm", "yeah", "okay", "right"]
 INTERJECT_PROMPT = ("The user is still speaking and you have decided to cut in now. In one or two short sentences, "
                     "say only what is needed right now: point out and correct a mistake, give a warning, or ask the one "
                     "question you need answered.")
+
+
+CHECK_PROMPT = ("The user is still speaking; below is what they have said so far. You may cut in now, but only if "
+                "they have just made a clear factual or reasoning mistake, or a claim you have a strong, specific "
+                "counterpoint to. If so, reply with that correction or rebuttal in one or two short spoken sentences. "
+                "Do not cut in to agree, to praise, to answer a question they have not finished, or to ask for more "
+                "detail. In every other case reply with exactly: PASS")
+TURN_PROMPT = ("The user has paused. If they have finished and are waiting for your reply, reply to them normally. "
+               "If they are probably about to continue (mid-explanation, mid-list, or they said they want to work "
+               "something out themselves), reply with exactly: PASS")
+CHECK_MAX_TOKENS = 80
+MIN_WORDS_BETWEEN_BC = 10
 
 
 class Speaker:
@@ -46,10 +60,10 @@ class Speaker:
         return self.cache[text][0], self.cache[text][1]
 
 
-async def _llm_text(tier, history, text, extra_system=None):
+async def _llm_text(tier, history, text, extra_system=None, max_tokens=None):
     """Full response text + measured time to first token (s)."""
     t0, first, parts = time.perf_counter(), None, []
-    async for d in tier.stream(history, text, clarify=False, extra_system=extra_system):
+    async for d in tier.stream(history, text, clarify=False, extra_system=extra_system, max_tokens=max_tokens):
         if first is None:
             first = time.perf_counter() - t0
         parts.append(d)
@@ -103,6 +117,40 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         partial, fed, overlap_words = [], set(), []
         return start
 
+    last_bc_at = -10 ** 9  # word index of the last backchannel
+
+    async def check(t_dec):
+        """Point boundary: the LLM decides whether to cut in (rebuttal/correction) or pass. Decision time = TTFT."""
+        nonlocal partial, fed, overlap_words, last_bc_at
+        user_text = " ".join(partial)
+        reply, ttft = await _llm_text(tiers["t2"], history, user_text, extra_system=CHECK_PROMPT,
+                                      max_tokens=CHECK_MAX_TOKENS)
+        if not reply or reply.strip().strip(".").upper().startswith("PASS"):
+            events.append(dict(t=t_dec + ttft, ev="check_pass", ttft=ttft))
+            if (i - last_bc_at >= MIN_WORDS_BETWEEN_BC and t_dec + ttft >= sys_until
+                    and not user_text.rstrip().endswith("?")):  # no "mhm" right after a question
+                last_bc_at = i
+                await say(BACKCHANNEL_TOKENS[len(segs) % len(BACKCHANNEL_TOKENS)], t_dec + ttft, "backchannel")
+            return False
+        start = await say(reply, t_dec + ttft, "interject")
+        events.append(dict(t=t_dec, ev="interject", via="check", ttft=ttft, start=start))
+        history.extend([("user", user_text), ("assistant", reply)])
+        partial, fed, overlap_words = [], set(), []
+        return True
+
+    async def turn_check(t_dec):
+        nonlocal partial, fed, overlap_words
+        user_text = " ".join(partial)
+        reply, ttft = await _llm_text(tiers["t2"], history, user_text, extra_system=TURN_PROMPT)
+        if not reply or reply.strip().strip(".").upper().startswith("PASS"):
+            events.append(dict(t=t_dec + ttft, ev="turn_pass", ttft=ttft))
+            return False
+        start = await say(reply, t_dec + ttft, "answer")
+        events.append(dict(t=t_dec, ev="take_turn", via="turn_check", tier="t2", ttft=ttft, start=start))
+        history.extend([("user", user_text), ("assistant", reply)])
+        partial, fed, overlap_words = [], set(), []
+        return True
+
     while i < n:
         w, ws, we = words[i]
         ws, we = ws + shift, we + shift
@@ -139,6 +187,8 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                 asyncio.create_task(tiers[d["tier"]].warm(history, " ".join(partial)))
             elif a == "interject" and t_dec >= sys_until:
                 await respond(t_dec, d, interject=True)
+            elif a == "check" and t_dec >= sys_until:
+                await check(t_dec)
         # pause checks between this word and the next (or after the last word)
         nxt = (words[i + 1][1] + shift) if i + 1 < n else None
         limit = (nxt + ASR_DELAY_S) if nxt is not None else (we + FALLBACK_S)
@@ -146,9 +196,18 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             limit = max(limit, min(end_time + shift, we + FALLBACK_S))
         tp = we + PAUSE_DETECT_S
         took = False
-        while partial and tp < limit and tp >= sys_until:
+        while partial and tp < limit:
+            if tp < sys_until:  # system is speaking (e.g. a backchannel): resume pause checks when it stops
+                tp = sys_until
+                continue
             d = await controller.decide_user(history, " ".join(partial), paused=True, pause_s=tp - we)
             t_dec = tp + d["ms"] / 1000
+            if d["action"] == "turn_check":  # the LLM decides: reply now, or PASS and keep listening
+                if await turn_check(t_dec):
+                    took = True
+                    break
+                tp += PAUSE_POLL_S
+                continue
             if d["action"] in ("take_turn", "interject"):
                 await respond(t_dec, d, interject=d["action"] == "interject")
                 took = True

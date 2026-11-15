@@ -15,5 +15,6 @@
 | 2026-11-14 | 15637266 | gts-schava6-ideas_l40s / inferno | laya0: FDB v1.5 clean_output.wav + missing samples, afterany 15628183 | CANCELLED by Claude: resubmitted with MIB reruns as 15639222 |
 | 2026-11-14 | 15637267 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15637266 | CANCELLED by Claude, replaced by 15639223 |
 | 2026-11-14 | 15639222 | gts-schava6-ideas_l40s / inferno | laya0: v1.5 clean outputs + candor + MIB samples that overflowed t1 8k context (history now capped at 8 turns), afterany 15628183 | done 50m: all outputs present (MIB 600/600) |
-| 2026-11-14 | 15639223 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15639222 | pending |
+| 2026-11-14 | 15639223 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15639222 | done 60m: FDB all scored; MIB ASR crashed after 4/600 (OOM on 23-64 min outputs) |
 | 2026-11-14 | 15644556 | gts-schava6-ideas_l40s / inferno | Rescore silence MIB only (ONLY=mib) | done 17m: judge OK; 119 verdicts unparsed (word not label) -> bench/mib_score.py adapter, rescored offline: F1 13.3 |
+| 2026-11-14 | 15648661 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only; ASR via bench/mib_asr.py (local attention for files > 10 min) | pending |

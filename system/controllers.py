@@ -118,8 +118,11 @@ class RebutController(LayaController):
     complete vs. incomplete turns, so turn ends are left to the LLM."""
 
     def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, long_pause_s=1.6,
-                 q_pause_s=0.4, **kw):
+                 q_pause_s=0.4, check_style="default", skip_after_interject=0, decide_temperature=None, **kw):
         super().__init__(path, **kw)
+        self.decide_temperature = decide_temperature  # LLM temperature for PASS/INTERRUPT and WAIT/REPLY (None: 0.7)
+        self.skip_after_interject = skip_after_interject  # sentence-end checks skipped after an interjection
+        self.check_style = check_style  # which mid-turn check prompt the runner uses (bench/audio_sim.CHECK_PROMPTS)
         self.yield_tau, self.turn_pause_s, self.long_pause_s, self.q_pause_s = yield_tau, turn_pause_s, long_pause_s, q_pause_s
         self._asked = set()  # (partial, stage) pairs already asked during this pause
 

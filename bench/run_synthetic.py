@@ -42,9 +42,17 @@ def interruptions(items):
 def make_controller(name, split):
     if name == "silence":
         return SilenceController(0.7)
-    if name in ("rebut", "rebut_v1"):  # v1 (11-15 first try): one end-of-turn check at 0.8 s -> early replies
+    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5"):
+        # v1 (11-15 first try): one end-of-turn check at 0.8 s -> early replies; rebut = two-stage (0.8 strict, 1.6);
+        # v3 = rebuts one-sided claims too, long pause 1.2 s (rebutted 7/8 opinions but in barrages, nitpicked facts);
+        # v4 = v3 + no nitpicking + skip the next sentence check after an interjection
         from system.controllers import RebutController
-        return RebutController("convaiinnovations/laya", **({"long_pause_s": None} if name == "rebut_v1" else {}))
+        kw = {"rebut_v1": {"long_pause_s": None}, "rebut_v3": {"long_pause_s": 1.2, "check_style": "debate"},
+              "rebut_v4": {"long_pause_s": 1.2, "check_style": "debate2", "skip_after_interject": 1},
+              # v5 = v4 with long pause 1.4 s (synthetic sentence gaps reach 1.28 s) and greedy decisions
+              "rebut_v5": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
+                           "decide_temperature": 0.0}}.get(name, {})
+        return RebutController("convaiinnovations/laya", **kw)
     if name == "laya0":
         return LayaController("convaiinnovations/laya")
     if name.startswith("laya:"):

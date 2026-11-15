@@ -36,6 +36,18 @@ CHECK_PROMPT = ("You monitor a live spoken conversation and decide whether the a
                 "Output exactly PASS, or INTERRUPT: followed by the one or two short spoken sentences the assistant "
                 "would say (the correction or rebuttal).")
 _REPLY_RULE = (" If the user said something wrong, the reply corrects it; never agree with a mistake.")
+CHECK_PROMPT_DEBATE = ("You monitor a live spoken conversation and decide whether the assistant should cut in while "
+                       "the user is still talking. Cut in if the user's latest words contain a factual or reasoning "
+                       "mistake, or a one-sided or debatable claim the assistant can push back on with a specific "
+                       "counterpoint, so the counterpoint is heard before the user moves on. Never cut in to agree, "
+                       "acknowledge, praise, encourage, or ask for more detail, and never for casual chat, personal "
+                       "preferences, or storytelling. Output exactly PASS, or INTERRUPT: followed by the one or two "
+                       "short spoken sentences the assistant would say (the correction or counterpoint).")
+CHECK_PROMPT_DEBATE2 = CHECK_PROMPT_DEBATE.replace(
+    " Never cut in to agree,",
+    " Push back only on what the user actually said; if it is correct or roughly correct, PASS: never nitpick "
+    "approximations or add trivia. Never cut in to agree,")
+CHECK_PROMPTS = {"default": None, "debate": CHECK_PROMPT_DEBATE, "debate2": CHECK_PROMPT_DEBATE2}
 TURN_PROMPT = ("You monitor a live spoken conversation. The user has paused. Decide whether they have finished and "
                "are waiting for the assistant's reply, or are probably about to continue (mid-story, mid-explanation, "
                "mid-list, thinking aloud, or they said they want to work something out themselves). Output exactly "
@@ -68,10 +80,11 @@ class Speaker:
         return self.cache[text][0], self.cache[text][1]
 
 
-async def _llm_text(tier, history, text, extra_system=None, max_tokens=None):
+async def _llm_text(tier, history, text, extra_system=None, max_tokens=None, temperature=None):
     """Full response text + measured time to first token (s)."""
     t0, first, parts = time.perf_counter(), None, []
-    async for d in tier.stream(history, text, clarify=False, extra_system=extra_system, max_tokens=max_tokens):
+    async for d in tier.stream(history, text, clarify=False, extra_system=extra_system, max_tokens=max_tokens,
+                               temperature=temperature):
         if first is None:
             first = time.perf_counter() - t0
         parts.append(d)
@@ -84,10 +97,11 @@ def _transcript(history, partial):
     return "Conversation so far:\n" + "\n".join(lines)
 
 
-async def _llm_decide(tier, history, partial, prompt, tag, max_tokens=None):
+async def _llm_decide(tier, history, partial, prompt, tag, max_tokens=None, temperature=None):
     """Structured decision: returns (text or None, ttft). text is what follows `tag` (INTERRUPT:/REPLY:); anything
     else (PASS, WAIT, chit-chat) is None. The decision is known at the first tokens, so decision time = TTFT."""
-    reply, ttft = await _llm_text(tier, [], _transcript(history, partial), extra_system=prompt, max_tokens=max_tokens)
+    reply, ttft = await _llm_text(tier, [], _transcript(history, partial), extra_system=prompt, max_tokens=max_tokens,
+                                  temperature=temperature)
     r = reply.strip().lstrip("*").strip()
     if r.upper().startswith(tag):
         out = r[len(tag):].strip().strip("*").strip()
@@ -143,13 +157,20 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         return start
 
     last_bc_at = -10 ** 9  # word index of the last backchannel
+    skip_checks = 0  # sentence-end checks still skipped after an interjection (no barrage of rebuttals)
 
     async def check(t_dec):
         """Point boundary: the LLM decides whether to cut in (rebuttal/correction) or pass. Decision time = TTFT."""
-        nonlocal partial, fed, overlap_words, last_bc_at
+        nonlocal partial, fed, overlap_words, last_bc_at, skip_checks
+        if skip_checks > 0:
+            skip_checks -= 1
+            events.append(dict(t=t_dec, ev="check_skipped"))
+            return False
         user_text = " ".join(partial)
-        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, CHECK_PROMPT, "INTERRUPT:",
-                                        max_tokens=CHECK_MAX_TOKENS)
+        reply, ttft = await _llm_decide(tiers["t2"], history, user_text,
+                                        CHECK_PROMPTS.get(getattr(controller, "check_style", "default")) or CHECK_PROMPT,
+                                        "INTERRUPT:", max_tokens=CHECK_MAX_TOKENS,
+                                        temperature=getattr(controller, "decide_temperature", None))
         if not reply:
             events.append(dict(t=t_dec + ttft, ev="check_pass", ttft=ttft))
             if (i - last_bc_at >= MIN_WORDS_BETWEEN_BC and t_dec + ttft >= sys_until
@@ -158,21 +179,24 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                 await say(BACKCHANNEL_TOKENS[len(segs) % len(BACKCHANNEL_TOKENS)], t_dec + ttft, "backchannel")
             return False
         start = await say(reply, t_dec + ttft, "interject")
+        skip_checks = getattr(controller, "skip_after_interject", 0)
         events.append(dict(t=t_dec, ev="interject", via="check", ttft=ttft, start=start))
         history.extend([("user", user_text), ("assistant", reply)])
         partial, fed, overlap_words = [], set(), []
         return True
 
     async def turn_check(t_dec, stage="normal"):
-        nonlocal partial, fed, overlap_words
+        nonlocal partial, fed, overlap_words, skip_checks
         user_text = " ".join(partial)
         prompt = TURN_PROMPT_STRICT if stage == "strict" else TURN_PROMPT
-        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, prompt, "REPLY:")
+        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, prompt, "REPLY:",
+                                        temperature=getattr(controller, "decide_temperature", None))
         if not reply:
             events.append(dict(t=t_dec + ttft, ev="turn_pass", stage=stage, ttft=ttft))
             return False
         start = await say(reply, t_dec + ttft, "answer")
-        events.append(dict(t=t_dec, ev="take_turn", via="turn_check", tier="t2", ttft=ttft, start=start))
+        skip_checks = 0
+        events.append(dict(t=t_dec, ev="take_turn", via="turn_check", stage=stage, tier="t2", ttft=ttft, start=start))
         history.extend([("user", user_text), ("assistant", reply)])
         partial, fed, overlap_words = [], set(), []
         return True

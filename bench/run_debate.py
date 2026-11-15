@@ -45,11 +45,11 @@ def score(item, spans, segs):
              n_backchannel=sum(s["kind"] == "backchannel" for s in segs))
     if item["kind"] == "error":
         es, ee = spans[item["error_idx"]]
-        inter = [m for m in r["mid"] if m["kind"] == "interject"]  # a full reply that agrees is not a catch
-        first = inter[0]["start"] if inter else None
-        r["early"] = first is not None and first < es
-        r["caught"] = first is not None and es <= first <= ee + LATE_S
-        r["catch_latency"] = round(first - ee, 3) if r["caught"] else None
+        inter = [m["start"] for m in r["mid"] if m["kind"] == "interject"]  # a full reply that agrees is not a catch
+        hit = [t for t in inter if es <= t <= ee + LATE_S]  # an earlier rebuttal of another claim does not block it
+        r["early"] = any(t < es for t in inter)  # cut in before the mistake (e.g. rebutted the opening claim)
+        r["caught"] = bool(hit)
+        r["catch_latency"] = round(hit[0] - ee, 3) if hit else None
     return r
 
 
@@ -66,14 +66,30 @@ def summarize(rows, tag):
                 neutral_false_cutin_rate=rate(by("neutral"), lambda r: any(m["kind"] == "interject" for m in r["mid"])),
                 early_reply_rate=rate(rows, lambda r: any(m["kind"] == "answer" for m in r["mid"])),
                 end_latency_median=round(statistics.median(ends), 3) if ends else None,
-                backchannels_per_item=rate(rows, lambda r: r["n_backchannel"]))
+                backchannels_per_item=rate(rows, lambda r: r["n_backchannel"]),
+                interjections_per_item=rate(rows, lambda r: sum(m["kind"] == "interject" for m in r["mid"])))
+
+
+def rescore(tag):
+    """Recompute the summary from saved runs/debate/<tag>/<id>/sim.json (after a metric change)."""
+    items = [json.loads(l) for l in open(os.path.join(ROOT, "data", "debate", "items.jsonl"))]
+    rows = []
+    for it in items:
+        sim = json.load(open(os.path.join(ROOT, "runs", "debate", tag, it["id"], "sim.json")))
+        rows.append(score(it, [tuple(x) for x in sim["spans"]], sim["segments"]))
+    s = summarize(rows, tag)
+    json.dump(dict(summary=s, items=rows), open(os.path.join(ROOT, "runs", "debate", f"{tag}_summary.json"), "w"), indent=1)
+    print("SUMMARY", json.dumps(s))
 
 
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--controller", required=True)
+    ap.add_argument("--rescore", action="store_true", help="only recompute metrics from saved sim.json")
     ap.add_argument("--fake-tiers", action="store_true")
     a = ap.parse_args()
+    if a.rescore:
+        return rescore(a.controller.replace("laya:", "laya_").replace("/", "_"))
     items = [json.loads(l) for l in open(os.path.join(ROOT, "data", "debate", "items.jsonl"))]
     tag = a.controller.replace("laya:", "laya_").replace("/", "_")
     out = os.path.join(ROOT, "runs", "debate", tag)

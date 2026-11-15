@@ -42,9 +42,9 @@ def interruptions(items):
 def make_controller(name, split):
     if name == "silence":
         return SilenceController(0.7)
-    if name == "rebut":
+    if name in ("rebut", "rebut_v1"):  # v1 (11-15 first try): one end-of-turn check at 0.8 s -> early replies
         from system.controllers import RebutController
-        return RebutController("convaiinnovations/laya")
+        return RebutController("convaiinnovations/laya", **({"long_pause_s": None} if name == "rebut_v1" else {}))
     if name == "laya0":
         return LayaController("convaiinnovations/laya")
     if name.startswith("laya:"):

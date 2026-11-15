@@ -45,7 +45,8 @@ def score(item, spans, segs):
              n_backchannel=sum(s["kind"] == "backchannel" for s in segs))
     if item["kind"] == "error":
         es, ee = spans[item["error_idx"]]
-        first = mid[0]["start"] if mid else None
+        inter = [m for m in r["mid"] if m["kind"] == "interject"]  # a full reply that agrees is not a catch
+        first = inter[0]["start"] if inter else None
         r["early"] = first is not None and first < es
         r["caught"] = first is not None and es <= first <= ee + LATE_S
         r["catch_latency"] = round(first - ee, 3) if r["caught"] else None
@@ -61,8 +62,9 @@ def summarize(rows, tag):
     return dict(tag=tag, n=len(rows),
                 error_caught=rate(e, lambda r: r["caught"]), error_early=rate(e, lambda r: r["early"]),
                 error_catch_latency_median=round(statistics.median(lat), 3) if lat else None,
-                opinion_rebut_rate=rate(by("opinion"), lambda r: r["n_mid"] > 0),
-                neutral_false_cutin_rate=rate(by("neutral"), lambda r: r["n_mid"] > 0),
+                opinion_rebut_rate=rate(by("opinion"), lambda r: any(m["kind"] == "interject" for m in r["mid"])),
+                neutral_false_cutin_rate=rate(by("neutral"), lambda r: any(m["kind"] == "interject" for m in r["mid"])),
+                early_reply_rate=rate(rows, lambda r: any(m["kind"] == "answer" for m in r["mid"])),
                 end_latency_median=round(statistics.median(ends), 3) if ends else None,
                 backchannels_per_item=rate(rows, lambda r: r["n_backchannel"]))
 

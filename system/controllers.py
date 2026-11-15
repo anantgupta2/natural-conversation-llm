@@ -111,24 +111,34 @@ POINT_END = (".", "?", "!")
 class RebutController(LayaController):
     """User floor: a word ending a sentence -> "check" (the LLM rebuts/corrects or passes). At a pause of
     turn_pause_s (q_pause_s after a question) -> one "turn_check" per pause (the LLM replies or passes).
+    A plain statement followed by a short pause (turn_pause_s) only ends the turn if
+    its words clearly hand over the floor; any end of turn is decided again at long_pause_s.
     System floor: yield iff zero-shot Laya says the overlapping speech is addressed to the assistant
     (p >= yield_tau). Zero-shot Laya separated barge-ins from 'mhm'/side talk on a hand check, but not
     complete vs. incomplete turns, so turn ends are left to the LLM."""
 
-    def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, q_pause_s=0.4, **kw):
+    def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, long_pause_s=1.6,
+                 q_pause_s=0.4, **kw):
         super().__init__(path, **kw)
-        self.yield_tau, self.turn_pause_s, self.q_pause_s = yield_tau, turn_pause_s, q_pause_s
-        self._asked = None  # partial text for which this pause's turn_check was already issued
+        self.yield_tau, self.turn_pause_s, self.long_pause_s, self.q_pause_s = yield_tau, turn_pause_s, long_pause_s, q_pause_s
+        self._asked = set()  # (partial, stage) pairs already asked during this pause
 
     async def decide_user(self, history, partial, paused, pause_s=0.0):
         out = dict(tier="t2", p_action={}, p_tier={}, ms=0.0)
         if not paused:
-            self._asked = None
+            self._asked = set()
             return dict(out, action="check" if partial.rstrip().endswith(POINT_END) else "wait")
-        need = self.q_pause_s if partial.rstrip().endswith("?") else self.turn_pause_s
-        if pause_s >= need and self._asked != partial:
-            self._asked = partial
-            return dict(out, action="turn_check")
+        # two stages: a short pause only ends the turn if the words clearly hand over the floor ("strict"); a long
+        # pause asks whether the user is done at all ("normal"). A question goes straight to "normal".
+        stages = ([(self.q_pause_s, "normal")] if partial.rstrip().endswith("?")
+                  else [(self.turn_pause_s, "normal")] if self.long_pause_s is None  # rebut_v1: one stage
+                  else [(self.turn_pause_s, "strict"), (self.long_pause_s, "normal")])
+        for need, stage in reversed(stages):
+            if pause_s >= need:
+                if (partial, stage) not in self._asked:
+                    self._asked.add((partial, stage))
+                    return dict(out, action="turn_check", stage=stage)
+                break
         return dict(out, action="wait")
 
     async def decide_system(self, history, user_text, system_partial):

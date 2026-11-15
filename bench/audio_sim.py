@@ -35,10 +35,16 @@ CHECK_PROMPT = ("You monitor a live spoken conversation and decide whether the a
                 "acknowledge, praise, encourage, or ask for more detail, and never for casual chat or storytelling. "
                 "Output exactly PASS, or INTERRUPT: followed by the one or two short spoken sentences the assistant "
                 "would say (the correction or rebuttal).")
+_REPLY_RULE = (" If the user said something wrong, the reply corrects it; never agree with a mistake.")
 TURN_PROMPT = ("You monitor a live spoken conversation. The user has paused. Decide whether they have finished and "
                "are waiting for the assistant's reply, or are probably about to continue (mid-story, mid-explanation, "
                "mid-list, thinking aloud, or they said they want to work something out themselves). Output exactly "
-               "WAIT, or REPLY: followed by the assistant's spoken reply.")
+               "WAIT, or REPLY: followed by the assistant's spoken reply." + _REPLY_RULE)
+TURN_PROMPT_STRICT = ("You monitor a live spoken conversation. The user has paused briefly. People often pause between "
+                      "points, so assume they will go on unless their words clearly hand the floor to the assistant: a "
+                      "question or request to the assistant, asking for its opinion, or an explicit wrap-up such as "
+                      "'that's it' or 'what do you think'. A plain statement or opinion is NOT a hand-over. Output "
+                      "exactly WAIT, or REPLY: followed by the assistant's spoken reply." + _REPLY_RULE)
 CHECK_MAX_TOKENS = 80
 MIN_WORDS_BETWEEN_BC = 10
 
@@ -157,12 +163,13 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         partial, fed, overlap_words = [], set(), []
         return True
 
-    async def turn_check(t_dec):
+    async def turn_check(t_dec, stage="normal"):
         nonlocal partial, fed, overlap_words
         user_text = " ".join(partial)
-        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, TURN_PROMPT, "REPLY:")
+        prompt = TURN_PROMPT_STRICT if stage == "strict" else TURN_PROMPT
+        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, prompt, "REPLY:")
         if not reply:
-            events.append(dict(t=t_dec + ttft, ev="turn_pass", ttft=ttft))
+            events.append(dict(t=t_dec + ttft, ev="turn_pass", stage=stage, ttft=ttft))
             return False
         start = await say(reply, t_dec + ttft, "answer")
         events.append(dict(t=t_dec, ev="take_turn", via="turn_check", tier="t2", ttft=ttft, start=start))
@@ -222,7 +229,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             d = await controller.decide_user(history, " ".join(partial), paused=True, pause_s=tp - we)
             t_dec = tp + d["ms"] / 1000
             if d["action"] == "turn_check":  # the LLM decides: reply now, or PASS and keep listening
-                if await turn_check(t_dec):
+                if await turn_check(t_dec, d.get("stage", "normal")):
                     took = True
                     break
                 tp += PAUSE_POLL_S

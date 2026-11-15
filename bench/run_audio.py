@@ -120,6 +120,9 @@ async def main():
     ctl = make_controller(a.controller, "dev")
     tiers = ({"t1": FakeTier("t1"), "t2": FakeTier("t2")} if a.fake_tiers else {"t1": LLMTier("t1"), "t2": LLMTier("t2")})
     asr, speaker = ASR(), Speaker(Kokoro())
+    if not a.fake_tiers:  # warm the LLM servers so first-request compile time is not counted (31 s TTFT seen 11-15)
+        for _ in range(3):
+            await asyncio.gather(*(t.warm([], "Hello, how are you today?") for t in tiers.values()))
     print(f"{len(dirs)} samples -> {out_root}", flush=True)
     sem, gpu_lock = asyncio.Semaphore(a.concurrency), asyncio.Lock()
 

@@ -90,8 +90,10 @@ class FakeTier:
     async def stream(self, history, user_text, clarify=False, extra_system=None, max_tokens=None):
         await asyncio.sleep(self.ttft)
         text = "Which one do you mean?" if clarify else f"[{self.tier}] answer to: {user_text}"
-        if extra_system and "PASS" in extra_system:  # point check: rebut only when the user says something "wrong"
-            text = "No, that is wrong." if "wrong" in user_text.lower() else "PASS"
+        if extra_system and "INTERRUPT:" in extra_system:  # point check: rebut only when the user says something "wrong"
+            text = "INTERRUPT: No, that is wrong." if "wrong" in user_text.lower() else "PASS"
+        elif extra_system and "REPLY:" in extra_system:  # turn check: reply after a question
+            text = f"REPLY: [{self.tier}] answer" if user_text.rstrip().endswith("?") else "WAIT"
         for w in text.split():
             yield w + " "
             await asyncio.sleep(self.per_tok)

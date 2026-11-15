@@ -29,14 +29,16 @@ INTERJECT_PROMPT = ("The user is still speaking and you have decided to cut in n
                     "question you need answered.")
 
 
-CHECK_PROMPT = ("The user is still speaking; below is what they have said so far. You may cut in now, but only if "
-                "they have just made a clear factual or reasoning mistake, or a claim you have a strong, specific "
-                "counterpoint to. If so, reply with that correction or rebuttal in one or two short spoken sentences. "
-                "Do not cut in to agree, to praise, to answer a question they have not finished, or to ask for more "
-                "detail. In every other case reply with exactly: PASS")
-TURN_PROMPT = ("The user has paused. If they have finished and are waiting for your reply, reply to them normally. "
-               "If they are probably about to continue (mid-explanation, mid-list, or they said they want to work "
-               "something out themselves), reply with exactly: PASS")
+CHECK_PROMPT = ("You monitor a live spoken conversation and decide whether the assistant should cut in while the "
+                "user is still talking. Cut in ONLY if the user's latest words contain a clear factual or reasoning "
+                "mistake, or a claim the assistant has a strong, specific counterpoint to. Never cut in to agree, "
+                "acknowledge, praise, encourage, or ask for more detail, and never for casual chat or storytelling. "
+                "Output exactly PASS, or INTERRUPT: followed by the one or two short spoken sentences the assistant "
+                "would say (the correction or rebuttal).")
+TURN_PROMPT = ("You monitor a live spoken conversation. The user has paused. Decide whether they have finished and "
+               "are waiting for the assistant's reply, or are probably about to continue (mid-story, mid-explanation, "
+               "mid-list, thinking aloud, or they said they want to work something out themselves). Output exactly "
+               "WAIT, or REPLY: followed by the assistant's spoken reply.")
 CHECK_MAX_TOKENS = 80
 MIN_WORDS_BETWEEN_BC = 10
 
@@ -68,6 +70,23 @@ async def _llm_text(tier, history, text, extra_system=None, max_tokens=None):
             first = time.perf_counter() - t0
         parts.append(d)
     return "".join(parts).strip(), (first if first is not None else time.perf_counter() - t0)
+
+
+def _transcript(history, partial):
+    lines = [f"{'User' if spk == 'user' else 'Assistant'}: {txt}" for spk, txt in history[-8:]]
+    lines.append(f"User (still speaking, latest words last): {partial}")
+    return "Conversation so far:\n" + "\n".join(lines)
+
+
+async def _llm_decide(tier, history, partial, prompt, tag, max_tokens=None):
+    """Structured decision: returns (text or None, ttft). text is what follows `tag` (INTERRUPT:/REPLY:); anything
+    else (PASS, WAIT, chit-chat) is None. The decision is known at the first tokens, so decision time = TTFT."""
+    reply, ttft = await _llm_text(tier, [], _transcript(history, partial), extra_system=prompt, max_tokens=max_tokens)
+    r = reply.strip().lstrip("*").strip()
+    if r.upper().startswith(tag):
+        out = r[len(tag):].strip().strip("*").strip()
+        return (out or None), ttft
+    return None, ttft
 
 
 def _first_sentence(text):
@@ -123,9 +142,9 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         """Point boundary: the LLM decides whether to cut in (rebuttal/correction) or pass. Decision time = TTFT."""
         nonlocal partial, fed, overlap_words, last_bc_at
         user_text = " ".join(partial)
-        reply, ttft = await _llm_text(tiers["t2"], history, user_text, extra_system=CHECK_PROMPT,
-                                      max_tokens=CHECK_MAX_TOKENS)
-        if not reply or reply.strip().strip(".").upper().startswith("PASS"):
+        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, CHECK_PROMPT, "INTERRUPT:",
+                                        max_tokens=CHECK_MAX_TOKENS)
+        if not reply:
             events.append(dict(t=t_dec + ttft, ev="check_pass", ttft=ttft))
             if (i - last_bc_at >= MIN_WORDS_BETWEEN_BC and t_dec + ttft >= sys_until
                     and not user_text.rstrip().endswith("?")):  # no "mhm" right after a question
@@ -141,8 +160,8 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
     async def turn_check(t_dec):
         nonlocal partial, fed, overlap_words
         user_text = " ".join(partial)
-        reply, ttft = await _llm_text(tiers["t2"], history, user_text, extra_system=TURN_PROMPT)
-        if not reply or reply.strip().strip(".").upper().startswith("PASS"):
+        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, TURN_PROMPT, "REPLY:")
+        if not reply:
             events.append(dict(t=t_dec + ttft, ev="turn_pass", ttft=ttft))
             return False
         start = await say(reply, t_dec + ttft, "answer")

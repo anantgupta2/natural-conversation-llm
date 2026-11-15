@@ -58,11 +58,12 @@ def row(tag):
     if os.path.exists(p):
         txt = open(p).read()
         try:
-            m = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+            m = json.loads(txt[txt.index("\n{") if not txt.startswith("{") else 0:txt.rindex("}") + 1])
             for k, v in (m.get("metrics") or {}).items():
                 r[f"mib_{k}"] = v
             r["mib_latency_s"] = (m.get("latency") or {}).get("mean_s")
             r["mib_unscored"] = sum((m.get("unscored") or {}).values())
+            r["mib_n_scored"] = m["n"] - r["mib_unscored"]
         except ValueError:
             r["mib_unscored"] = "unparsed log"
     return r

@@ -21,4 +21,4 @@
 | 2026-11-14 | 15649333 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (separate local-attention model for >10 min audio) | failed 18m: illegal memory access on a short file; suspect expandable_segments + CUDA-graph decoding, removed |
 | 2026-11-14 | 15650016 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (no expandable_segments) | failed 8m: same crash on 4th file; real cause = wrapper's torch.cuda.empty_cache() vs CUDA-graph decoder, removed |
 | 2026-11-14 | 15650207 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (wrapper without empty_cache) | done 1h25m, no crash; but 163 long files garbled by local attention (cue not found) -> silence-split ASR |
-| 2026-11-14 | 15654941 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only: long files (>10 min) split at silences, same model | pending |
+| 2026-11-14 | 15654941 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only: long files (>10 min) split at silences, same model | done 62m: 586/600 scored (14 error steps the judge could not locate in word-chopped transcripts), F1 4.2 |

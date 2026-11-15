@@ -13,18 +13,22 @@ LONG_S = 600.0
 _orig = asr.transcribe_audio_file
 
 
+_long_model = None  # separate copy with local attention; switching one model back to full attention crashes NeMo
+
+
 def transcribe_audio_file(audio_path, asr_model):
+    global _long_model
     import soundfile as sf, torch
-    long = sf.info(str(audio_path)).duration > LONG_S
-    if long:
-        asr_model.change_attention_model("rel_pos_local_attn", [256, 256])
-        asr_model.change_subsampling_conv_chunking_factor(1)
+    if sf.info(str(audio_path)).duration > LONG_S:
+        if _long_model is None:
+            import nemo.collections.asr as nemo_asr
+            _long_model = nemo_asr.models.ASRModel.from_pretrained(model_name=asr.DEFAULT_MODEL).cuda()
+            _long_model.change_attention_model("rel_pos_local_attn", [256, 256])
+            _long_model.change_subsampling_conv_chunking_factor(1)
+        asr_model = _long_model
     try:
         return _orig(audio_path, asr_model)
     finally:
-        if long:
-            asr_model.change_attention_model("rel_pos")
-            asr_model.change_subsampling_conv_chunking_factor(-1)
         torch.cuda.empty_cache()
 
 

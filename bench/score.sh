@@ -33,6 +33,6 @@ if [ -d $R ] && [ "${ONLY:-}" != fdb ]; then
   (cd $MIB && $PY -m mib_eval.asr --inference-root $R --output-root $A --skip-existing) > $OUT/mib.asr.log 2>&1
   (cd $MIB && $PY -m mib_eval prepare-full-duplex --asr-root $A --annotations $ROOT/data/external/mib/mrgsm8k_annotations.json \
      --output $OUT/mib_prepared.json --model judge) > $OUT/mib.prepare.log 2>&1
-  (cd $MIB && $PY -m mib_eval score-full-duplex --results $OUT/mib_prepared.json --output $OUT/mib_scored.json --judge --model judge) > $OUT/mib.score.log 2>&1
+  (cd $MIB && $PY $ROOT/bench/mib_score.py score-full-duplex --results $OUT/mib_prepared.json --output $OUT/mib_scored.json --judge --model judge) > $OUT/mib.score.log 2>&1
   echo "== MIB"; tail -20 $OUT/mib.score.log
 fi

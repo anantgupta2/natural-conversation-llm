@@ -16,4 +16,4 @@
 | 2026-11-14 | 15637267 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15637266 | CANCELLED by Claude, replaced by 15639223 |
 | 2026-11-14 | 15639222 | gts-schava6-ideas_l40s / inferno | laya0: v1.5 clean outputs + candor + MIB samples that overflowed t1 8k context (history now capped at 8 turns), afterany 15628183 | pending |
 | 2026-11-14 | 15639223 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15639222 | pending |
-| 2026-11-14 | 15644556 | gts-schava6-ideas_l40s / inferno | Rescore silence MIB only (ONLY=mib) | pending |
+| 2026-11-14 | 15644556 | gts-schava6-ideas_l40s / inferno | Rescore silence MIB only (ONLY=mib) | done 17m: judge OK; 119 verdicts unparsed (word not label) -> bench/mib_score.py adapter, rescored offline: F1 13.3 |

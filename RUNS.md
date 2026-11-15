@@ -22,6 +22,7 @@
 | 2026-11-14 | 15650016 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (no expandable_segments) | failed 8m: same crash on 4th file; real cause = wrapper's torch.cuda.empty_cache() vs CUDA-graph decoder, removed |
 | 2026-11-14 | 15650207 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only (wrapper without empty_cache) | done 1h25m, no crash; but 163 long files garbled by local attention (cue not found) -> silence-split ASR |
 | 2026-11-14 | 15654941 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only: long files (>10 min) split at silences, same model | done 62m: 586/600 scored (14 error steps the judge could not locate in word-chopped transcripts), F1 4.2 |
-| 2026-11-15 | 15672230 | gts-schava6-ideas_l40s / inferno | Audio benchmarks, controller=rebut (LLM point/turn checks + Laya yes/no barge-in): all FDB + MIB first 120 | pending |
-| 2026-11-15 | 15672231 | gts-schava6-ideas_l40s / inferno | Score rebut, afterany 15672230 | pending |
-| 2026-11-15 | 15672324 | gts-schava6-ideas_l40s / inferno | Points-and-rebuttal test (28 items): rebut, silence, laya0 | pending |
+| 2026-11-15 | 15672230 | gts-schava6-ideas_l40s / inferno | Audio benchmarks, controller=rebut (LLM point/turn checks + Laya yes/no barge-in): all FDB + MIB first 120 | CANCELLED by Claude after 12 min: the 27B ignored PASS and chit-chatted (prompt redone) |
+| 2026-11-15 | 15672231 | gts-schava6-ideas_l40s / inferno | Score rebut, afterany 15672230 | CANCELLED by Claude (parent cancelled) |
+| 2026-11-15 | 15672324 | gts-schava6-ideas_l40s / inferno | Points-and-rebuttal test (28 items): rebut, silence, laya0 | CANCELLED by Claude before start (prompt redone) |
+| 2026-11-15 | 15673244 | gts-schava6-ideas_l40s / inferno | Iteration loop for rebut v2 (strict formats): debate test + FDB/MIB subsets; debate silence | pending |

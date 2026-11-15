@@ -1,6 +1,6 @@
 #!/bin/bash
 # Score our benchmark outputs with each benchmark's OWN scripts (unmodified).
-# Usage: bash bench/score.sh <controller-tag>     (ONLY=mib or ONLY=fdb to score one benchmark)     (expects runs/bench/{fdb,mib}/<task>/<tag>/ from run_audio.py)
+# Usage: ONLY=mib|fdb (optional) bash bench/score.sh <controller-tag>     (expects runs/bench/{fdb,mib}/<task>/<tag>/ from run_audio.py)
 # Needs: OPENAI_BASE_URL pointing at our judge (served under the GPT model names), OPENAI_API_KEY=EMPTY.
 # GPT-judged numbers (FDB user_interruption relevance, v1.5 behavior, MIB judge) use our open judge and are NOT
 # directly comparable to the papers; TOR / latency / frequency / JSD / timing are.

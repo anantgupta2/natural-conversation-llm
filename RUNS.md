@@ -24,3 +24,4 @@
 | 2026-11-14 | 15654941 | gts-schava6-ideas_l40s / inferno | Rescore laya0 MIB only: long files (>10 min) split at silences, same model | done 62m: 586/600 scored (14 error steps the judge could not locate in word-chopped transcripts), F1 4.2 |
 | 2026-11-15 | 15672230 | gts-schava6-ideas_l40s / inferno | Audio benchmarks, controller=rebut (LLM point/turn checks + Laya yes/no barge-in): all FDB + MIB first 120 | pending |
 | 2026-11-15 | 15672231 | gts-schava6-ideas_l40s / inferno | Score rebut, afterany 15672230 | pending |
+| 2026-11-15 | 15672324 | gts-schava6-ideas_l40s / inferno | Points-and-rebuttal test (28 items): rebut, silence, laya0 | pending |

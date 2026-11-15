@@ -1,6 +1,6 @@
 #!/bin/bash
 # Score our benchmark outputs with each benchmark's OWN scripts (unmodified).
-# Usage: bash bench/score.sh <controller-tag>     (expects runs/bench/{fdb,mib}/<task>/<tag>/ from run_audio.py)
+# Usage: bash bench/score.sh <controller-tag>     (ONLY=mib or ONLY=fdb to score one benchmark)     (expects runs/bench/{fdb,mib}/<task>/<tag>/ from run_audio.py)
 # Needs: OPENAI_BASE_URL pointing at our judge (served under the GPT model names), OPENAI_API_KEY=EMPTY.
 # GPT-judged numbers (FDB user_interruption relevance, v1.5 behavior, MIB judge) use our open judge and are NOT
 # directly comparable to the papers; TOR / latency / frequency / JSD / timing are.
@@ -14,7 +14,7 @@ OUT=$ROOT/runs/bench/scores/$TAG; mkdir -p $OUT
 for t in v1.0_candor_pause_handling v1.0_synthetic_pause_handling v1.0_candor_turn_taking v1.0_icc_backchannel v1.0_synthetic_user_interruption \
          v1.5_user_interruption v1.5_user_backchannel v1.5_talking_to_other v1.5_background_speech; do
   R=$ROOT/runs/bench/fdb/$t/$TAG
-  [ -d $R ] || continue
+  [ -d $R ] && [ "${ONLY:-}" != mib ] || continue
   asrtask=default; [ $t = v1.0_synthetic_user_interruption ] && asrtask=user_interruption
   (cd $FDB/get_transcript && $PY asr.py --root_dir $R --task $asrtask) > $OUT/$t.asr.log 2>&1
   [[ $t == v1.5_* ]] && (cd $FDB/get_transcript && $PY asr.py --root_dir $R --audio_name clean_output.wav) >> $OUT/$t.asr.log 2>&1
@@ -27,7 +27,8 @@ for t in v1.0_candor_pause_handling v1.0_synthetic_pause_handling v1.0_candor_tu
   echo "== $t ($task)"; tail -15 $OUT/$t.eval.log
 done
 R=$ROOT/runs/bench/mib/gsm8k_full_duplex/$TAG
-if [ -d $R ]; then
+if [ -d $R ] && [ "${ONLY:-}" != fdb ]; then
+  rm -f $OUT/mib_prepared.json $OUT/mib_scored.json  # prepare-full-duplex refuses to overwrite
   A=$ROOT/runs/bench/mib_asr/$TAG; mkdir -p $A
   (cd $MIB && $PY -m mib_eval.asr --inference-root $R --output-root $A --skip-existing) > $OUT/mib.asr.log 2>&1
   (cd $MIB && $PY -m mib_eval prepare-full-duplex --asr-root $A --annotations $ROOT/data/external/mib/mrgsm8k_annotations.json \

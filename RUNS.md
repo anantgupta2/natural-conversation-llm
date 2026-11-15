@@ -11,8 +11,9 @@
 | 2026-11-14 | 15629253 | gts-schava6-ideas_l40s / inferno | Score silence benchmark outputs (FDB+MIB own scripts, Mistral judge), afterany 15628182 | done: v1.0 scored; v1.5 behavior skipped (no clean_output.wav); MIB 585/600 judge calls failed (max-model-len 16384 < MIB max_tokens 16384 + prompt) |
 | 2026-11-14 | 15629254 | gts-schava6-ideas_l40s / inferno | Score laya0 benchmark outputs (FDB+MIB own scripts, Mistral judge), afterany 15628183 | CANCELLED by Claude (old 16k judge context), replaced by 15637267 |
 | 2026-11-14 | 15637263 | gts-schava6-ideas_l40s / inferno | silence: FDB v1.5 clean_output.wav + 2 missing candor pause samples | done 26m, 500 outputs |
-| 2026-11-14 | 15637264 | gts-schava6-ideas_l40s / inferno | Rescore silence (judge 32k context, clean ASR), afterok 15637263 | pending |
+| 2026-11-14 | 15637264 | gts-schava6-ideas_l40s / inferno | Rescore silence (judge 32k context, clean ASR), afterok 15637263 | done 1h41m: FDB all scored; MIB prepare refused to overwrite old file (fixed in score.sh) |
 | 2026-11-14 | 15637266 | gts-schava6-ideas_l40s / inferno | laya0: FDB v1.5 clean_output.wav + missing samples, afterany 15628183 | CANCELLED by Claude: resubmitted with MIB reruns as 15639222 |
 | 2026-11-14 | 15637267 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15637266 | CANCELLED by Claude, replaced by 15639223 |
 | 2026-11-14 | 15639222 | gts-schava6-ideas_l40s / inferno | laya0: v1.5 clean outputs + candor + MIB samples that overflowed t1 8k context (history now capped at 8 turns), afterany 15628183 | pending |
 | 2026-11-14 | 15639223 | gts-schava6-ideas_l40s / inferno | Score laya0, afterany 15639222 | pending |
+| 2026-11-14 | 15644556 | gts-schava6-ideas_l40s / inferno | Rescore silence MIB only (ONLY=mib) | pending |

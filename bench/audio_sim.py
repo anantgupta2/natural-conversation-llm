@@ -185,7 +185,9 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         partial, fed, overlap_words = [], set(), []
         return True
 
-    async def turn_check(t_dec, stage="normal"):
+    async def turn_check(t_dec, stage="normal", resume_at=None):
+        """resume_at: when the system hears the user speak again (None: no more user words). With the controller's
+        drop_if_resumed, a reply whose audio would start after that is cancelled, as a real system would."""
         nonlocal partial, fed, overlap_words, skip_checks
         user_text = " ".join(partial)
         prompt = TURN_PROMPT_STRICT if stage == "strict" else TURN_PROMPT
@@ -194,6 +196,11 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         if not reply:
             events.append(dict(t=t_dec + ttft, ev="turn_pass", stage=stage, ttft=ttft))
             return False
+        if resume_at is not None and getattr(controller, "drop_if_resumed", False):
+            planned = max(t_dec + ttft + speaker.measure(_first_sentence(reply))[1], sys_until)
+            if planned >= resume_at:
+                events.append(dict(t=resume_at, ev="reply_dropped", stage=stage, planned=planned))
+                return False
         start = await say(reply, t_dec + ttft, "answer")
         skip_checks = 0
         events.append(dict(t=t_dec, ev="take_turn", via="turn_check", stage=stage, tier="t2", ttft=ttft, start=start))
@@ -253,7 +260,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             d = await controller.decide_user(history, " ".join(partial), paused=True, pause_s=tp - we)
             t_dec = tp + d["ms"] / 1000
             if d["action"] == "turn_check":  # the LLM decides: reply now, or PASS and keep listening
-                if await turn_check(t_dec, d.get("stage", "normal")):
+                if await turn_check(t_dec, d.get("stage", "normal"), resume_at=limit if nxt is not None else None):
                     took = True
                     break
                 tp += PAUSE_POLL_S

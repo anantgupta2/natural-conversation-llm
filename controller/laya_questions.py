@@ -70,3 +70,13 @@ def state_text(history, partial, floor="user", system_partial=None, pause=None):
     else:
         lines.append(f"user (in progress): {partial}")
     return "\n".join(lines)
+
+
+# ---- 2026-11-16: the same yes/no questions for a fine-tuned small LLM (Qwen3-1.7B + LoRA, "rebut_qwen").
+# One chat turn: the question as the system message, Laya's state text as the user message; the model answers
+# "Yes" or "No" and p(yes) is read from the first answer token (training and serving use this same function).
+def qwen_messages(state, q):
+    sysm = ("You make one timing decision for a voice assistant in a live spoken conversation. "
+            f"{q['instructions']} Answer Yes if: {q['criteria']['true']}. Answer No if: {q['criteria']['false']}. "
+            "Answer with exactly one word, Yes or No.")
+    return [{"role": "system", "content": sysm}, {"role": "user", "content": state}]

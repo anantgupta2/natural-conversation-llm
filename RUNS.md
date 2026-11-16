@@ -66,3 +66,4 @@
 | 2026-11-16 | 15742319 | gts-schava6-ideas_l40s / inferno (1 L40S) | Laya epoch 1 of the 2-epoch retrain (runs/laya/distill_e2_ep1, copied from checkpoint_ep1): dev agreement + thresholds | done: bal_acc addressed 0.94, done short 0.83 / long 0.74, rebut 0.70, AMI 0.70/0.64 |
 | 2026-11-16 | 15742321 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_e2_ep1 full debate + FDB + MIB (afterok 15742319) | pending |
 | 2026-11-16 | 15742322 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_e2_ep1 (afterany 15742321) | pending |
+| 2026-11-16 | 15750054 | gts-schava6-ideas_l40s / inferno (1 L40S) | Bigger decision model (user: try bigger than Laya; chose Qwen3-1.7B fine-tuned): LoRA r16 on the SAME rows as Laya (train_all_v1 / dev_all_v1), 2 epochs, 2-way Yes/No loss; dev eval at ep0 (zero-shot), ep1, ep2 in Laya's format -> runs/qwen_dec/distill_e2/ep{0,1,2} | pending |

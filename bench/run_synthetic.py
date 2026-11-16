@@ -42,7 +42,7 @@ def interruptions(items):
 def make_controller(name, split):
     if name == "silence":
         return SilenceController(0.7)
-    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5", "rebut_v6", "rebut_v7", "rebut_v8", "rebut_v9"):
+    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5", "rebut_v6", "rebut_v7", "rebut_v8", "rebut_v9", "rebut_v10"):
         # v1 (11-15 first try): one end-of-turn check at 0.8 s -> early replies; rebut = two-stage (0.8 strict, 1.6);
         # v3 = rebuts one-sided claims too, long pause 1.2 s (rebutted 7/8 opinions but in barrages, nitpicked facts);
         # v4 = v3 + no nitpicking + skip the next sentence check after an interjection
@@ -68,7 +68,14 @@ def make_controller(name, split):
               # v9 = v8 with YIELD_PROMPT_V2 (v8 talked through real barge-ins: "when unsure, CONTINUE" was too strong)
               "rebut_v9": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
                            "decide_temperature": 0.0, "drop_if_resumed": True,
-                           "no_strict_after_interject": True, "yield_mode": "llm", "yield_prompt": "v2"}}.get(name, {})
+                           "no_strict_after_interject": True, "yield_mode": "llm", "yield_prompt": "v2"},
+              # v10 = v9 + quick yield (user speech < 1.5 s into our reply = premature reply; v9 kept talking 2-3 words
+              # over resumed users: pause TOR 0.15 vs v7 0.07) + overlap words we did not yield to are dropped (v9
+              # ignored side talk but answered it after finishing: talking_to_other respond 0.51)
+              "rebut_v10": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
+                            "decide_temperature": 0.0, "drop_if_resumed": True,
+                            "no_strict_after_interject": True, "yield_mode": "llm", "yield_prompt": "v2",
+                            "quick_yield_s": 1.5, "drop_ignored_overlap": True}}.get(name, {})
         return RebutController("convaiinnovations/laya", **kw)
     if name == "laya0":
         return LayaController("convaiinnovations/laya")

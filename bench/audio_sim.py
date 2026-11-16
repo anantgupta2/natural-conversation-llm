@@ -75,6 +75,9 @@ YIELD_PROMPT_V2 = ("You monitor a live spoken conversation. The assistant is spe
                    "about the room unrelated to the conversation. If so far you heard only a backchannel-like word "
                    "(yeah, oh, okay), output CONTINUE; you will be asked again as more words arrive.")
 YIELD_PROMPTS = {"v1": YIELD_PROMPT, "v2": YIELD_PROMPT_V2}
+# quick yield (rebut_v10): words that never by themselves claim the floor
+BC_WORDS = {"mm-hmm", "mhm", "mmhmm", "mm", "hmm", "uh-huh", "yeah", "yes", "yep", "okay", "ok", "right", "sure",
+            "totally", "wow", "oh", "ah"}
 CHECK_MAX_TOKENS = 80
 MIN_WORDS_BETWEEN_BC = 10
 SYNTH_MAX_S = 1.5  # a synthesis slower than this is re-measured once (see Speaker)
@@ -173,6 +176,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
     shift = 0.0               # MIB halt protocol: cumulative pause inserted into the user stream
     partial, fed = [], set()
     overlap_words = []        # user words heard while the system speaks
+    held = []                 # drop_ignored_overlap: overlap words kept out of the user's turn unless we yield
     i = 0
     n = len(words)
     shifted = []              # (word, start, end) after halt shifts, for padded_input reconstruction
@@ -280,24 +284,41 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             if d["action"] == "yield_check":  # LLM decides; our own backchannel is never cut, so no call for it
                 if cur_seg is not None and segs[cur_seg]["kind"] != "backchannel":
                     s0 = segs[cur_seg]
-                    frac = min(1.0, max(0.0, (t - s0["start"]) / max(1e-6, s0["end"] - s0["start"])))
-                    stop, ttft = await _yield_decide(tiers["t2"], history, s0["text"][:int(len(s0["text"]) * frac)],
-                                                     " ".join(overlap_words),
-                                                     temperature=getattr(controller, "decide_temperature", None),
-                                                     prompt=YIELD_PROMPTS[getattr(controller, "yield_prompt", "v1")])
-                    t_dec += ttft
-                    d = dict(d, action="yield" if stop else "continue", ttft=ttft)
+                    qy = getattr(controller, "quick_yield_s", 0.0)
+                    if qy and t - s0["start"] < qy and w.lower().strip(".,!?") not in BC_WORDS:
+                        # the user goes on right after our reply began: the reply was premature, stop at once
+                        d = dict(d, action="yield", quick=True)
+                    else:
+                        frac = min(1.0, max(0.0, (t - s0["start"]) / max(1e-6, s0["end"] - s0["start"])))
+                        stop, ttft = await _yield_decide(tiers["t2"], history, s0["text"][:int(len(s0["text"]) * frac)],
+                                                         " ".join(overlap_words),
+                                                         temperature=getattr(controller, "decide_temperature", None),
+                                                         prompt=YIELD_PROMPTS[getattr(controller, "yield_prompt", "v1")])
+                        t_dec += ttft
+                        d = dict(d, action="yield" if stop else "continue", ttft=ttft)
                 else:
                     d = dict(d, action="continue")
-            events.append(dict(t=t_dec, ev="decide_system", action=d["action"], **({"ttft": d["ttft"]} if "ttft" in d else {})))
+            events.append(dict(t=t_dec, ev="decide_system", action=d["action"],
+                               **{k: d[k] for k in ("ttft", "quick") if k in d}))
             if d["action"] == "yield" and cur_seg is not None and segs[cur_seg]["kind"] != "backchannel":
                 segs[cur_seg]["end"] = max(segs[cur_seg]["start"], t_dec)
                 segs[cur_seg]["truncated"] = True
                 sys_until = t_dec
                 events.append(dict(t=t_dec, ev="yield"))
-            partial.append(w)
+            if (getattr(controller, "drop_ignored_overlap", False) and cur_seg is not None
+                    and segs[cur_seg]["kind"] != "backchannel"):
+                # words over our own "mhm" always count (MIB users keep solving through it); words over a reply only
+                # join the user's turn if we yielded to them (else they were side talk/backchannel, not for us)
+                held.append(w)
+                if d["action"] == "yield":
+                    partial.extend(held)
+                    held = []
+            else:
+                partial.append(w)
         else:
-            overlap_words = []
+            if held:
+                events.append(dict(t=t, ev="overlap_dropped", words=" ".join(held)))
+            overlap_words, held = [], []
             partial.append(w)
             d = await controller.decide_user(history, " ".join(partial), paused=False, pause_s=0.0)
             t_dec = t + d["ms"] / 1000

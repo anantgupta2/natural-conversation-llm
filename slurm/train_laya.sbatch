@@ -15,5 +15,12 @@ export HF_HOME=/storage/scratch1/1/agupta886/.cache/huggingface PYTHONUNBUFFERED
 cd $ROOT
 nvidia-smi --query-gpu=name,memory.total --format=csv
 NAME=${NAME:-lr${LR:-2.5e-5}_${LOSS:-rlcd}_s${SEED:-0}}
-$ROOT/.venv/bin/python controller/train_laya.py --train data/splits/train.jsonl --dev data/splits/dev.jsonl \
+# DISTILL=1 (11-16): rows of data/gen_distill.py + data/ami_turnend.py, then thresholds via controller/eval_distill.py
+if [ "${DISTILL:-0}" = 1 ]; then
+  cat data/distill/train.jsonl data/ami_turnend/train.jsonl > data/distill/train_all.jsonl
+  cat data/distill/dev.jsonl data/ami_turnend/dev.jsonl > data/distill/dev_all.jsonl
+  TRAIN=data/distill/train_all.jsonl; DEV=data/distill/dev_all.jsonl
+fi
+$ROOT/.venv/bin/python controller/train_laya.py --train ${TRAIN:-data/splits/train.jsonl} --dev ${DEV:-data/splits/dev.jsonl} \
   --out runs/laya/$NAME --lr ${LR:-2.5e-5} --loss ${LOSS:-rlcd} --seed ${SEED:-0} --epochs ${EPOCHS:-4}
+if [ "${DISTILL:-0}" = 1 ]; then $ROOT/.venv/bin/python controller/eval_distill.py runs/laya/$NAME --dev $DEV; fi

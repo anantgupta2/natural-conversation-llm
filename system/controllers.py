@@ -8,7 +8,7 @@ All controllers expose:
 import asyncio, os, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from controller.laya_questions import USER_FLOOR, SYSTEM_FLOOR, state_text  # noqa: E402
+from controller.laya_questions import USER_FLOOR, SYSTEM_FLOOR, Q_DONE, Q_REBUT, state_text  # noqa: E402
 
 PAUSE = " [pause]"
 
@@ -119,13 +119,18 @@ class RebutController(LayaController):
 
     def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, long_pause_s=1.6,
                  q_pause_s=0.4, check_style="default", skip_after_interject=0, decide_temperature=None, drop_if_resumed=False, no_strict_after_interject=False,
-                 yield_mode="laya", yield_prompt="v1", quick_yield_s=0.0, drop_ignored_overlap=False, **kw):
+                 yield_mode="laya", yield_prompt="v1", quick_yield_s=0.0, drop_ignored_overlap=False,
+                 decider="llm", thresholds=None, **kw):
         super().__init__(path, **kw)
         # "laya": zero-shot Laya decides barge-in yield; "llm": the runner asks the LLM (bench/audio_sim.YIELD_PROMPT).
         # Laya yielded on ~85% of FDB v1.5 overlaps, backchannels and side talk included (11-15).
         self.yield_mode, self.yield_prompt = yield_mode, yield_prompt
         self.quick_yield_s = quick_yield_s  # non-backchannel speech this soon after our reply began -> yield, no LLM
         self.drop_ignored_overlap = drop_ignored_overlap  # overlap words we did not yield to are not part of the turn
+        # decider "laya" (rebut_laya, 11-16): a fine-tuned Laya answers Q_REBUT / Q_DONE / Q_ADDRESSED at the points
+        # where rebut_v10 asked the LLM; the LLM then only writes the interjection or reply (bench/audio_sim)
+        self.decider = decider
+        self.thresholds = dict({"rebut": 0.5, "done_short": 0.5, "done_long": 0.5, "addressed": 0.5}, **(thresholds or {}))
         self.no_strict_after_interject = no_strict_after_interject  # after a cut-in, only long pauses/questions end the turn
         self.drop_if_resumed = drop_if_resumed  # cancel a reply not yet playing when the user speaks again
         self.decide_temperature = decide_temperature  # LLM temperature for PASS/INTERRUPT and WAIT/REPLY (None: 0.7)
@@ -133,6 +138,25 @@ class RebutController(LayaController):
         self.check_style = check_style  # which mid-turn check prompt the runner uses (bench/audio_sim.CHECK_PROMPTS)
         self.yield_tau, self.turn_pause_s, self.long_pause_s, self.q_pause_s = yield_tau, turn_pause_s, long_pause_s, q_pause_s
         self._asked = set()  # (partial, stage) pairs already asked during this pause
+
+    async def _ask(self, state, name, q):
+        r, ms = await self._predict(state, {name: q})
+        return r["answers"][name]["noul"], ms
+
+    async def laya_rebut(self, history, partial):
+        p, ms = await self._ask(state_text(history[-self.max_hist:], partial), "rebut", Q_REBUT)
+        return p >= self.thresholds["rebut"], p, ms
+
+    async def laya_done(self, history, partial, pause):
+        """pause: "short" or "long" (as in the training rows)."""
+        p, ms = await self._ask(state_text(history[-self.max_hist:], partial, pause=pause), "done", Q_DONE)
+        return p >= self.thresholds["done_" + pause], p, ms
+
+    async def laya_addressed(self, history, overlap, spoken):
+        """history WITHOUT the reply being spoken; spoken = its words so far (as in the training rows)."""
+        st = state_text(history[-self.max_hist:], overlap, floor="system", system_partial=spoken)
+        p, ms = await self._ask(st, "addressed", Q_ADDRESSED)
+        return p >= self.thresholds["addressed"], p, ms
 
     async def decide_user(self, history, partial, paused, pause_s=0.0):
         out = dict(tier="t2", p_action={}, p_tier={}, ms=0.0)

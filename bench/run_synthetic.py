@@ -77,6 +77,16 @@ def make_controller(name, split):
                             "no_strict_after_interject": True, "yield_mode": "llm", "yield_prompt": "v2",
                             "quick_yield_s": 1.5, "drop_ignored_overlap": True}}.get(name, {})
         return RebutController("convaiinnovations/laya", **kw)
+    if name.startswith("rebut_laya"):
+        # trained Laya decides at rebut_v10's decision points; the LLM only writes the words. Checkpoint:
+        # runs/laya/<suffix or "distill_v1">, thresholds from its thresholds.json (tuned on the distill dev split)
+        from system.controllers import RebutController
+        ck = os.path.join(ROOT, "runs", "laya", name.split(":", 1)[1] if ":" in name else "distill_v1")
+        th = os.path.join(ck, "thresholds.json")
+        return RebutController(ck, long_pause_s=1.4, skip_after_interject=1, drop_if_resumed=True,
+                               no_strict_after_interject=True, yield_mode="llm", quick_yield_s=1.5,
+                               drop_ignored_overlap=True, decider="laya",
+                               thresholds=json.load(open(th)) if os.path.exists(th) else None)
     if name == "laya0":
         return LayaController("convaiinnovations/laya")
     if name.startswith("laya:"):

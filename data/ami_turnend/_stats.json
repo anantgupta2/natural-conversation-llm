@@ -1,0 +1,30 @@
+{
+ "train": {
+  "rows_all": 16174,
+  "rows": 6000,
+  "long_done=False": 1384,
+  "long_done=True": 835,
+  "short_done=False": 2134,
+  "short_done=True": 1647,
+  "short_False": 5839,
+  "long_False": 3645,
+  "short_True": 4409,
+  "long_True": 2281,
+  "overlapped": 40585,
+  "gap_too_long": 304
+ },
+ "dev": {
+  "rows_all": 3669,
+  "rows": 1500,
+  "long_done=False": 317,
+  "long_done=True": 250,
+  "short_done=False": 482,
+  "short_done=True": 451,
+  "short_False": 1236,
+  "overlapped": 8974,
+  "long_False": 760,
+  "short_True": 1105,
+  "long_True": 568,
+  "gap_too_long": 64
+ }
+}

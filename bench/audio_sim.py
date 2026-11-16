@@ -220,12 +220,21 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             events.append(dict(t=t_dec, ev="check_skipped"))
             return False
         user_text = " ".join(partial)
-        reply, ttft = await _llm_decide(tiers["t2"], history, user_text,
-                                        CHECK_PROMPTS.get(getattr(controller, "check_style", "default")) or CHECK_PROMPT,
-                                        "INTERRUPT:", max_tokens=CHECK_MAX_TOKENS,
-                                        temperature=getattr(controller, "decide_temperature", None))
+        lay = {}
+        if getattr(controller, "decider", "llm") == "laya":  # trained Laya decides; the LLM only writes the words
+            yes, p, ms = await controller.laya_rebut(history, user_text)
+            t_dec += ms / 1000
+            lay = dict(p=round(p, 3), laya_ms=round(ms, 1))
+            reply, ttft = (await _llm_text(tiers["t2"], history, user_text, extra_system=INTERJECT_PROMPT)
+                           if yes else (None, 0.0))
+            reply = reply or None
+        else:
+            reply, ttft = await _llm_decide(tiers["t2"], history, user_text,
+                                            CHECK_PROMPTS.get(getattr(controller, "check_style", "default")) or CHECK_PROMPT,
+                                            "INTERRUPT:", max_tokens=CHECK_MAX_TOKENS,
+                                            temperature=getattr(controller, "decide_temperature", None))
         if not reply:
-            events.append(dict(t=t_dec + ttft, ev="check_pass", ttft=ttft))
+            events.append(dict(t=t_dec + ttft, ev="check_pass", ttft=ttft, **lay))
             if (i - last_bc_at >= MIN_WORDS_BETWEEN_BC and t_dec + ttft >= sys_until
                     and not user_text.rstrip().endswith("?")):  # no "mhm" right after a question
                 last_bc_at = i
@@ -234,7 +243,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
         start = await say(reply, t_dec + ttft, "interject")
         skip_checks = getattr(controller, "skip_after_interject", 0)
         interjected = True
-        events.append(dict(t=t_dec, ev="interject", via="check", ttft=ttft, start=start))
+        events.append(dict(t=t_dec, ev="interject", via="check", ttft=ttft, start=start, **lay))
         history.extend([("user", user_text), ("assistant", reply)])
         partial, fed, overlap_words = [], set(), []
         return True
@@ -248,11 +257,22 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             events.append(dict(t=t_dec, ev="turn_check_skipped", stage=stage))
             return False
         user_text = " ".join(partial)
-        prompt = TURN_PROMPT_STRICT if stage == "strict" else TURN_PROMPT
-        reply, ttft = await _llm_decide(tiers["t2"], history, user_text, prompt, "REPLY:",
-                                        temperature=getattr(controller, "decide_temperature", None))
+        lay = {}
+        if getattr(controller, "decider", "llm") == "laya":
+            # training rows: "short" = the 0.8 s check (and the 0.4 s check after a question), "long" = 1.4 s
+            pause = "short" if (stage == "strict" or user_text.rstrip().endswith("?")) else "long"
+            yes, p, ms = await controller.laya_done(history, user_text, pause)
+            t_dec += ms / 1000
+            lay = dict(p=round(p, 3), laya_ms=round(ms, 1))
+            reply, ttft = (await _llm_text(tiers["t2"], history, user_text, extra_system=_REPLY_RULE.strip())
+                           if yes else (None, 0.0))
+            reply = reply or None
+        else:
+            prompt = TURN_PROMPT_STRICT if stage == "strict" else TURN_PROMPT
+            reply, ttft = await _llm_decide(tiers["t2"], history, user_text, prompt, "REPLY:",
+                                            temperature=getattr(controller, "decide_temperature", None))
         if not reply:
-            events.append(dict(t=t_dec + ttft, ev="turn_pass", stage=stage, ttft=ttft))
+            events.append(dict(t=t_dec + ttft, ev="turn_pass", stage=stage, ttft=ttft, **lay))
             return False
         if resume_at is not None and getattr(controller, "drop_if_resumed", False):
             planned = max(t_dec + ttft + speaker.measure(_first_sentence(reply))[1], sys_until)
@@ -261,7 +281,8 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                 return False
         start = await say(reply, t_dec + ttft, "answer")
         skip_checks, interjected = 0, False
-        events.append(dict(t=t_dec, ev="take_turn", via="turn_check", stage=stage, tier="t2", ttft=ttft, start=start))
+        events.append(dict(t=t_dec, ev="take_turn", via="turn_check", stage=stage, tier="t2", ttft=ttft, start=start,
+                           **lay))
         history.extend([("user", user_text), ("assistant", reply)])
         partial, fed, overlap_words = [], set(), []
         return True
@@ -288,6 +309,14 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                     if qy and t - s0["start"] < qy and w.lower().strip(".,!?") not in BC_WORDS:
                         # the user goes on right after our reply began: the reply was premature, stop at once
                         d = dict(d, action="yield", quick=True)
+                    elif getattr(controller, "decider", "llm") == "laya":
+                        frac = min(1.0, max(0.0, (t - s0["start"]) / max(1e-6, s0["end"] - s0["start"])))
+                        spoken = s0["text"][:int(len(s0["text"]) * frac)]
+                        # training rows hold the history without the reply being spoken (it is in `spoken`)
+                        hist = history[:-1] if history and tuple(history[-1]) == ("assistant", s0["text"]) else history
+                        stop, p, ms = await controller.laya_addressed(hist, " ".join(overlap_words), spoken)
+                        t_dec += ms / 1000
+                        d = dict(d, action="yield" if stop else "continue", p=round(p, 3), laya_ms=round(ms, 1))
                     else:
                         frac = min(1.0, max(0.0, (t - s0["start"]) / max(1e-6, s0["end"] - s0["start"])))
                         stop, ttft = await _yield_decide(tiers["t2"], history, s0["text"][:int(len(s0["text"]) * frac)],
@@ -299,7 +328,7 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                 else:
                     d = dict(d, action="continue")
             events.append(dict(t=t_dec, ev="decide_system", action=d["action"],
-                               **{k: d[k] for k in ("ttft", "quick") if k in d}))
+                               **{k: d[k] for k in ("ttft", "quick", "p", "laya_ms") if k in d}))
             if d["action"] == "yield" and cur_seg is not None and segs[cur_seg]["kind"] != "backchannel":
                 segs[cur_seg]["end"] = max(segs[cur_seg]["start"], t_dec)
                 segs[cur_seg]["truncated"] = True

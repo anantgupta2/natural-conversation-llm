@@ -30,6 +30,8 @@ R=$ROOT/runs/bench/mib/gsm8k_full_duplex/$TAG
 if [ -d $R ] && [ "${ONLY:-}" != fdb ]; then
   rm -f $OUT/mib_prepared.json $OUT/mib_scored.json  # prepare-full-duplex refuses to overwrite
   A=$ROOT/runs/bench/mib_asr/$TAG; mkdir -p $A
+  # --skip-existing below keeps old transcripts: drop any whose output.wav was regenerated since (stall/synth reruns)
+  for d in $A/*/; do sid=$(basename $d); [ $R/$sid/output.wav -nt $d/output.json ] && rm -rf $d && echo "stale MIB ASR $sid"; done
   (cd $MIB && $PY $ROOT/bench/mib_asr.py --inference-root $R --output-root $A --skip-existing) > $OUT/mib.asr.log 2>&1
   (cd $MIB && $PY -m mib_eval prepare-full-duplex --asr-root $A --annotations $ROOT/data/external/mib/mrgsm8k_annotations.json \
      --output $OUT/mib_prepared.json --model judge) > $OUT/mib.prepare.log 2>&1

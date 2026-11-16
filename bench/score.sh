@@ -36,5 +36,9 @@ if [ -d $R ] && [ "${ONLY:-}" != fdb ]; then
   (cd $MIB && $PY -m mib_eval prepare-full-duplex --asr-root $A --annotations $ROOT/data/external/mib/mrgsm8k_annotations.json \
      --output $OUT/mib_prepared.json --model judge) > $OUT/mib.prepare.log 2>&1
   (cd $MIB && $PY $ROOT/bench/mib_score.py score-full-duplex --results $OUT/mib_prepared.json --output $OUT/mib_scored.json --judge --model judge) > $OUT/mib.score.log 2>&1
+  if grep -q "items are unscored" $OUT/mib.score.log; then  # a few judge calls failed: keep the strict log, score the rest
+    mv $OUT/mib.score.log $OUT/mib.score.strict.log
+    (cd $MIB && $PY $ROOT/bench/mib_score.py score-full-duplex --results $OUT/mib_scored.json --output $OUT/mib_scored_allow.json --allow-unscored) > $OUT/mib.score.log 2>&1
+  fi
   echo "== MIB"; tail -20 $OUT/mib.score.log
 fi

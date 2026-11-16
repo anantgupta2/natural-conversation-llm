@@ -58,7 +58,7 @@ def row(tag):
     if os.path.exists(p):
         txt = open(p).read()
         try:
-            m = json.loads(txt[txt.index("\n{") if not txt.startswith("{") else 0:txt.rindex("}") + 1])
+            m = json.loads(txt[txt.index("\n{") if not txt.startswith("{") else 0:txt.rindex("\n}") + 2])  # a WARNING line with braces may follow
             for k, v in (m.get("metrics") or {}).items():
                 r[f"mib_{k}"] = v
             r["mib_latency_s"] = (m.get("latency") or {}).get("mean_s")

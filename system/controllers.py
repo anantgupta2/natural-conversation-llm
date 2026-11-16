@@ -118,8 +118,12 @@ class RebutController(LayaController):
     complete vs. incomplete turns, so turn ends are left to the LLM."""
 
     def __init__(self, path="convaiinnovations/laya", yield_tau=0.15, turn_pause_s=0.8, long_pause_s=1.6,
-                 q_pause_s=0.4, check_style="default", skip_after_interject=0, decide_temperature=None, drop_if_resumed=False, no_strict_after_interject=False, **kw):
+                 q_pause_s=0.4, check_style="default", skip_after_interject=0, decide_temperature=None, drop_if_resumed=False, no_strict_after_interject=False,
+                 yield_mode="laya", **kw):
         super().__init__(path, **kw)
+        # "laya": zero-shot Laya decides barge-in yield; "llm": the runner asks the LLM (bench/audio_sim.YIELD_PROMPT).
+        # Laya yielded on ~85% of FDB v1.5 overlaps, backchannels and side talk included (11-15).
+        self.yield_mode = yield_mode
         self.no_strict_after_interject = no_strict_after_interject  # after a cut-in, only long pauses/questions end the turn
         self.drop_if_resumed = drop_if_resumed  # cancel a reply not yet playing when the user speaks again
         self.decide_temperature = decide_temperature  # LLM temperature for PASS/INTERRUPT and WAIT/REPLY (None: 0.7)
@@ -147,6 +151,8 @@ class RebutController(LayaController):
         return dict(out, action="wait")
 
     async def decide_system(self, history, user_text, system_partial):
+        if self.yield_mode == "llm":
+            return dict(action="yield_check", p_action={}, ms=0.0)
         st = state_text(history[-self.max_hist:], user_text, floor="system", system_partial=system_partial)
         r, ms = await self._predict(st, {"addressed": Q_ADDRESSED})
         p = r["answers"]["addressed"]["noul"]

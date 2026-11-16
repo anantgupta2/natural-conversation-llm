@@ -57,6 +57,12 @@ TURN_PROMPT_STRICT = ("You monitor a live spoken conversation. The user has paus
                       "question or request to the assistant, asking for its opinion, or an explicit wrap-up such as "
                       "'that's it' or 'what do you think'. A plain statement or opinion is NOT a hand-over. Output "
                       "exactly WAIT, or REPLY: followed by the assistant's spoken reply." + _REPLY_RULE)
+YIELD_PROMPT = ("You monitor a live spoken conversation. The assistant is speaking and the microphone picked up the "
+                "user's (or someone's) speech over it. Decide whether the assistant should stop talking. Output exactly "
+                "YIELD if the speech is meant for the assistant: a question, objection, correction, request to stop or "
+                "change topic, or the user carrying on with their own point. Output exactly CONTINUE if it is only a "
+                "brief backchannel (mm-hmm, yeah, right, okay, wow, laughter), speech to someone else in the room, or "
+                "background talk, TV or noise. When unsure after only one or two words, output CONTINUE.")
 CHECK_MAX_TOKENS = 80
 MIN_WORDS_BETWEEN_BC = 10
 SYNTH_MAX_S = 1.5  # a synthesis slower than this is re-measured once (see Speaker)
@@ -127,6 +133,16 @@ async def _llm_decide(tier, history, partial, prompt, tag, max_tokens=None, temp
         out = r[len(tag):].strip().strip("*").strip()
         return (out or None), ttft
     return None, ttft
+
+
+async def _yield_decide(tier, history, spoken, overlap, temperature=None):
+    """System floor, LLM yield mode: (True = stop talking, ttft)."""
+    lines = [f"{'User' if spk == 'user' else 'Assistant'}: {txt}" for spk, txt in history[-8:]]
+    lines.append(f"Assistant (speaking now, words so far): {spoken}")
+    lines.append(f"Speech heard over the assistant (latest words last): {overlap}")
+    reply, ttft = await _llm_text(tier, [], "Conversation so far:\n" + "\n".join(lines), extra_system=YIELD_PROMPT,
+                                  max_tokens=4, temperature=temperature)
+    return reply.strip().lstrip("*").upper().startswith("YIELD"), ttft
 
 
 def _first_sentence(text):
@@ -249,7 +265,18 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
             sp = segs[cur_seg]["text"] if cur_seg is not None else ""
             d = await controller.decide_system(history, " ".join(overlap_words), sp)
             t_dec = t + d["ms"] / 1000
-            events.append(dict(t=t_dec, ev="decide_system", action=d["action"]))
+            if d["action"] == "yield_check":  # LLM decides; our own backchannel is never cut, so no call for it
+                if cur_seg is not None and segs[cur_seg]["kind"] != "backchannel":
+                    s0 = segs[cur_seg]
+                    frac = min(1.0, max(0.0, (t - s0["start"]) / max(1e-6, s0["end"] - s0["start"])))
+                    stop, ttft = await _yield_decide(tiers["t2"], history, s0["text"][:int(len(s0["text"]) * frac)],
+                                                     " ".join(overlap_words),
+                                                     temperature=getattr(controller, "decide_temperature", None))
+                    t_dec += ttft
+                    d = dict(d, action="yield" if stop else "continue", ttft=ttft)
+                else:
+                    d = dict(d, action="continue")
+            events.append(dict(t=t_dec, ev="decide_system", action=d["action"], **({"ttft": d["ttft"]} if "ttft" in d else {})))
             if d["action"] == "yield" and cur_seg is not None and segs[cur_seg]["kind"] != "backchannel":
                 segs[cur_seg]["end"] = max(segs[cur_seg]["start"], t_dec)
                 segs[cur_seg]["truncated"] = True

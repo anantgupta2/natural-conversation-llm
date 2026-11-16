@@ -42,7 +42,7 @@ def interruptions(items):
 def make_controller(name, split):
     if name == "silence":
         return SilenceController(0.7)
-    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5", "rebut_v6", "rebut_v7"):
+    if name in ("rebut", "rebut_v1", "rebut_v3", "rebut_v4", "rebut_v5", "rebut_v6", "rebut_v7", "rebut_v8"):
         # v1 (11-15 first try): one end-of-turn check at 0.8 s -> early replies; rebut = two-stage (0.8 strict, 1.6);
         # v3 = rebuts one-sided claims too, long pause 1.2 s (rebutted 7/8 opinions but in barrages, nitpicked facts);
         # v4 = v3 + no nitpicking + skip the next sentence check after an interjection
@@ -60,7 +60,11 @@ def make_controller(name, split):
               # after an interjection read as a hand-over -> a full reply that was then yielded (3/28 items)
               "rebut_v7": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
                            "decide_temperature": 0.0, "drop_if_resumed": True,
-                           "no_strict_after_interject": True}}.get(name, {})
+                           "no_strict_after_interject": True},
+              # v8 = v7 + the LLM decides barge-in yield (Laya yielded on ~85% of FDB v1.5 backchannels/side talk)
+              "rebut_v8": {"long_pause_s": 1.4, "check_style": "debate2", "skip_after_interject": 1,
+                           "decide_temperature": 0.0, "drop_if_resumed": True,
+                           "no_strict_after_interject": True, "yield_mode": "llm"}}.get(name, {})
         return RebutController("convaiinnovations/laya", **kw)
     if name == "laya0":
         return LayaController("convaiinnovations/laya")

@@ -57,7 +57,7 @@
 | 2026-11-16 | 15738869 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_v1_ep3 full debate + FDB + MIB (afterok 15738868) | cancelled (duplicate) |
 | 2026-11-16 | 15738870 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1_ep3 (afterany 15738869) | cancelled (duplicate) |
 | 2026-11-16 | 15739375 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_v1_ep3 (epoch 3 of the 4-epoch run) full debate + FDB + MIB | pending |
-| 2026-11-16 | 15739376 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1_ep3 (afterany 15739375) | pending |
+| 2026-11-16 | 15739376 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1_ep3 (afterany 15739375) | done 18:08: pause TOR candor 0.222 synth 0.080; bc TOR 0; v1.5 respond user_intr 0.53, backch 0.09, talking 0.24, bkg 0.33; interrupt judge 3.56; MIB F1 6.4 (P 11.9 R 4.3) |
 | 2026-11-16 | 15739377 | gts-schava6-ideas_l40s / inferno (1 L40S) | Retrain Laya 2 epochs (user: "maybe 2 epochs could be enough") on the identical rows (data/distill/train_all_v1.jsonl, uncapped) -> runs/laya/distill_e2 (+checkpoint_ep1/ep2 kept) | done 15:15 (checkpoint_ep1 kept) |
 | 2026-11-16 | 15739378 | gts-schava6-ideas_l40s / inferno (1 L40S) | Dev agreement + thresholds for distill_e2 (afterok 15739377) | done: bal_acc addressed 0.94, done short 0.83 / long 0.78, rebut 0.76, AMI 0.68/0.66 = 4-epoch run within ~1 pt -> 2 epochs enough. Curve: runs/laya/DEV_CURVE.md |
 | 2026-11-16 | 15739405 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_e2 full debate + FDB + MIB (afterok 15739378) | pending |

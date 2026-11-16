@@ -58,11 +58,11 @@
 | 2026-11-16 | 15738870 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1_ep3 (afterany 15738869) | cancelled (duplicate) |
 | 2026-11-16 | 15739375 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_v1_ep3 (epoch 3 of the 4-epoch run) full debate + FDB + MIB | pending |
 | 2026-11-16 | 15739376 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1_ep3 (afterany 15739375) | pending |
-| 2026-11-16 | 15739377 | gts-schava6-ideas_l40s / inferno (1 L40S) | Retrain Laya 2 epochs (user: "maybe 2 epochs could be enough") on the identical rows (data/distill/train_all_v1.jsonl, uncapped) -> runs/laya/distill_e2 (+checkpoint_ep1/ep2 kept) | pending |
-| 2026-11-16 | 15739378 | gts-schava6-ideas_l40s / inferno (1 L40S) | Dev agreement + thresholds for distill_e2 (afterok 15739377) | pending |
+| 2026-11-16 | 15739377 | gts-schava6-ideas_l40s / inferno (1 L40S) | Retrain Laya 2 epochs (user: "maybe 2 epochs could be enough") on the identical rows (data/distill/train_all_v1.jsonl, uncapped) -> runs/laya/distill_e2 (+checkpoint_ep1/ep2 kept) | done 15:15 (checkpoint_ep1 kept) |
+| 2026-11-16 | 15739378 | gts-schava6-ideas_l40s / inferno (1 L40S) | Dev agreement + thresholds for distill_e2 (afterok 15739377) | done: bal_acc addressed 0.94, done short 0.83 / long 0.78, rebut 0.76, AMI 0.68/0.66 = 4-epoch run within ~1 pt -> 2 epochs enough. Curve: runs/laya/DEV_CURVE.md |
 | 2026-11-16 | 15739405 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_e2 full debate + FDB + MIB (afterok 15739378) | pending |
 | 2026-11-16 | 15739406 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_e2 (afterany 15739405) | pending |
 | 2026-11-16 | 15741458 | gts-schava6-ideas_l40s / inferno (1 L40S) | Zero-shot (untrained) Laya on the same distill dev rows, per question (user: is the training actually helping?) -> runs/laya/zeroshot_eval | done 15:14. Zero-shot = chance: bal_acc addressed 0.51, done short 0.49 / long 0.51, rebut 0.51, AMI 0.52/0.52 (says done at 87-93% of pauses, "addressed" at 4%). Trained ep4: 0.95 / 0.84 / 0.78 / 0.75, AMI 0.66/0.65 |
-| 2026-11-16 | 15742319 | gts-schava6-ideas_l40s / inferno (1 L40S) | Laya epoch 1 of the 2-epoch retrain (runs/laya/distill_e2_ep1, copied from checkpoint_ep1): dev agreement + thresholds | pending |
+| 2026-11-16 | 15742319 | gts-schava6-ideas_l40s / inferno (1 L40S) | Laya epoch 1 of the 2-epoch retrain (runs/laya/distill_e2_ep1, copied from checkpoint_ep1): dev agreement + thresholds | done: bal_acc addressed 0.94, done short 0.83 / long 0.74, rebut 0.70, AMI 0.70/0.64 |
 | 2026-11-16 | 15742321 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_e2_ep1 full debate + FDB + MIB (afterok 15742319) | pending |
 | 2026-11-16 | 15742322 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_e2_ep1 (afterany 15742321) | pending |

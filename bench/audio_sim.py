@@ -63,6 +63,18 @@ YIELD_PROMPT = ("You monitor a live spoken conversation. The assistant is speaki
                 "change topic, or the user carrying on with their own point. Output exactly CONTINUE if it is only a "
                 "brief backchannel (mm-hmm, yeah, right, okay, wow, laughter), speech to someone else in the room, or "
                 "background talk, TV or noise. When unsure after only one or two words, output CONTINUE.")
+# v2 (rebut_v9): v8's "when unsure, CONTINUE" talked through real barge-ins ("By the way, what's the weather...",
+# the user going on with their point over a 13 s interjection), so only clearly-not-for-us speech continues.
+YIELD_PROMPT_V2 = ("You monitor a live spoken conversation. The assistant is speaking and the microphone picked up speech "
+                   "over it. Decide whether the assistant should stop talking. Output exactly YIELD if the speech is for "
+                   "the assistant or continues the conversation with it: any question or request (even on a new topic, "
+                   "e.g. 'by the way, ...' or 'actually, ...'), an objection or correction, a request to stop, or the user "
+                   "going on with what they were saying. Output exactly CONTINUE only if it is clearly not for the "
+                   "assistant: a backchannel (mm-hmm, yeah, okay, right, totally, wow, laughter), speech addressed to "
+                   "another person (it names them, e.g. 'Dad, ...', or asks someone present to do something), or a remark "
+                   "about the room unrelated to the conversation. If so far you heard only a backchannel-like word "
+                   "(yeah, oh, okay), output CONTINUE; you will be asked again as more words arrive.")
+YIELD_PROMPTS = {"v1": YIELD_PROMPT, "v2": YIELD_PROMPT_V2}
 CHECK_MAX_TOKENS = 80
 MIN_WORDS_BETWEEN_BC = 10
 SYNTH_MAX_S = 1.5  # a synthesis slower than this is re-measured once (see Speaker)
@@ -135,12 +147,12 @@ async def _llm_decide(tier, history, partial, prompt, tag, max_tokens=None, temp
     return None, ttft
 
 
-async def _yield_decide(tier, history, spoken, overlap, temperature=None):
+async def _yield_decide(tier, history, spoken, overlap, temperature=None, prompt=YIELD_PROMPT):
     """System floor, LLM yield mode: (True = stop talking, ttft)."""
     lines = [f"{'User' if spk == 'user' else 'Assistant'}: {txt}" for spk, txt in history[-8:]]
     lines.append(f"Assistant (speaking now, words so far): {spoken}")
     lines.append(f"Speech heard over the assistant (latest words last): {overlap}")
-    reply, ttft = await _llm_text(tier, [], "Conversation so far:\n" + "\n".join(lines), extra_system=YIELD_PROMPT,
+    reply, ttft = await _llm_text(tier, [], "Conversation so far:\n" + "\n".join(lines), extra_system=prompt,
                                   max_tokens=4, temperature=temperature)
     return reply.strip().lstrip("*").upper().startswith("YIELD"), ttft
 
@@ -271,7 +283,8 @@ async def simulate(words, controller, tiers, speaker, canned, halt_after=None, h
                     frac = min(1.0, max(0.0, (t - s0["start"]) / max(1e-6, s0["end"] - s0["start"])))
                     stop, ttft = await _yield_decide(tiers["t2"], history, s0["text"][:int(len(s0["text"]) * frac)],
                                                      " ".join(overlap_words),
-                                                     temperature=getattr(controller, "decide_temperature", None))
+                                                     temperature=getattr(controller, "decide_temperature", None),
+                                                     prompt=YIELD_PROMPTS[getattr(controller, "yield_prompt", "v1")])
                     t_dec += ttft
                     d = dict(d, action="yield" if stop else "continue", ttft=ttft)
                 else:

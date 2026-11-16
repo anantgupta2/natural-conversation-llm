@@ -62,3 +62,4 @@
 | 2026-11-16 | 15739378 | gts-schava6-ideas_l40s / inferno (1 L40S) | Dev agreement + thresholds for distill_e2 (afterok 15739377) | pending |
 | 2026-11-16 | 15739405 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_e2 full debate + FDB + MIB (afterok 15739378) | pending |
 | 2026-11-16 | 15739406 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_e2 (afterany 15739405) | pending |
+| 2026-11-16 | 15741458 | gts-schava6-ideas_l40s / inferno (1 L40S) | Zero-shot (untrained) Laya on the same distill dev rows, per question (user: is the training actually helping?) -> runs/laya/zeroshot_eval | pending |

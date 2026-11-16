@@ -31,7 +31,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ckpt")
     ap.add_argument("--dev", default=os.path.join(ROOT, "data", "distill", "dev_all.jsonl"))
+    ap.add_argument("--out", default=None, help="where thresholds/eval go (default: the checkpoint dir); needed for a hub id")
     a = ap.parse_args()
+    out_dir = a.out or a.ckpt
+    os.makedirs(out_dir, exist_ok=True)
     import laya
     agent = laya.load(a.ckpt)
     rows = [json.loads(l) for l in open(a.dev)]
@@ -56,8 +59,8 @@ def main():
                 m["tau"], m["at_tau"] = best[1], metrics(p, y, best[1])
             res[f"{key}/{src}"] = m
             print(f"{key:12s} {src}: {json.dumps(m)}", flush=True)
-    json.dump(th, open(os.path.join(a.ckpt, "thresholds.json"), "w"), indent=1)
-    json.dump(res, open(os.path.join(a.ckpt, "eval_dev.json"), "w"), indent=1)
+    json.dump(th, open(os.path.join(out_dir, "thresholds.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join(out_dir, "eval_dev.json"), "w"), indent=1)
     print("thresholds", th, "ms", res["ms_median"])
 
 

@@ -18,12 +18,15 @@ class LayaController:
     take_turn is only allowed at a pause (it is never gold elsewhere)."""
 
     def __init__(self, path="convaiinnovations/laya", device=None, interject_threshold=None, max_history_turns=4):
-        import laya
-        self.agent = laya.load(path, device=device) if device else laya.load(path)
         self.tau = interject_threshold
         self.max_hist = max_history_turns
         self.lock = asyncio.Lock()  # one GPU, serialize calls; queueing delay counts toward latency
         self.cache = {}  # pause re-checks see the same state; answer them without another forward pass
+        if path is None:  # a subclass that decides with another model (RebutQwenController)
+            self.agent = None
+            return
+        import laya
+        self.agent = laya.load(path, device=device) if device else laya.load(path)
         for _ in range(3):  # warm-up: the first calls compile/allocate (21.8 s seen on 11-14); keep them off the clock
             self.agent.predict(state_text([], "hello there"), USER_FLOOR)
             self.agent.predict(state_text([], "mhm", floor="system", system_partial="Sure"), SYSTEM_FLOOR)
@@ -183,3 +186,37 @@ class RebutController(LayaController):
         r, ms = await self._predict(st, {"addressed": Q_ADDRESSED})
         p = r["answers"]["addressed"]["noul"]
         return dict(action="yield" if p >= self.yield_tau else "continue", p_action={"addressed": p}, ms=ms)
+
+
+class RebutQwenController(RebutController):
+    """rebut_laya with a bigger decision model (11-16, user: "try a bigger model than laya"): Qwen3-1.7B + a LoRA
+    adapter trained on the same rows (controller/train_qwen_dec.py), served by the Tier-1 vLLM server under the name
+    `lora_name` (slurm/serve_tiers.sbatch T1_EXTRA). Same three questions and state text as Laya, rendered by
+    controller.laya_questions.qwen_messages; p(yes) = softmax over the Yes/No logprobs of the first answer token."""
+
+    def __init__(self, lora_name="dec", **kw):
+        super().__init__(None, decider="laya", **kw)
+        from openai import AsyncOpenAI
+        url = os.environ.get("CONVAI_T1_URL")
+        self.client = AsyncOpenAI(base_url=url, api_key="EMPTY", timeout=60) if url else None
+        self.lora_name = lora_name
+
+    async def _ask(self, state, name, q):
+        import math
+        from controller.laya_questions import qwen_messages
+        key = (state, name)
+        if key in self.cache:
+            return self.cache[key], 0.0
+        t = time.perf_counter()
+        r = await self.client.chat.completions.create(
+            model=self.lora_name, messages=qwen_messages(state, q), max_tokens=1, temperature=0.0, logprobs=True,
+            top_logprobs=20, extra_body={"chat_template_kwargs": {"enable_thinking": False}})
+        ms = 1000 * (time.perf_counter() - t)
+        top = {x.token.strip(): x.logprob for x in r.choices[0].logprobs.content[0].top_logprobs}
+        ly, ln = top.get("Yes", -1e9), top.get("No", -1e9)
+        m = max(ly, ln)
+        p = math.exp(ly - m) / (math.exp(ly - m) + math.exp(ln - m))
+        if len(self.cache) > 50000:
+            self.cache.clear()
+        self.cache[key] = p
+        return p, ms

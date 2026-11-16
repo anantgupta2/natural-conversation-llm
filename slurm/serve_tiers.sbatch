@@ -13,6 +13,8 @@
 #   GPU 2 also hosts the client side (Laya controller, and later ASR/TTS).
 # Env for the client: CONVAI_T1_URL / CONVAI_T2_URL. Example:
 #   sbatch --export=ALL,RUN='.venv/bin/python bench/run_synthetic.py --controller silence --split dev' slurm/serve_tiers.sbatch
+# T1_EXTRA: extra vllm flags for Tier 1, e.g. a LoRA decision adapter for rebut_qwen:
+#   T1_EXTRA='--enable-lora --max-lora-rank 16 --lora-modules dec=/abs/path/to/adapter'
 set -euo pipefail
 ROOT=/storage/scratch1/1/agupta886/conv_ai
 export HF_HOME=/storage/scratch1/1/agupta886/.cache/huggingface PYTHONUNBUFFERED=1
@@ -24,7 +26,7 @@ CUDA_VISIBLE_DEVICES=0,1 vllm serve Qwen/Qwen3.8-27B --served-model-name qwen3.8
   --reasoning-parser qwen3 --enable-prefix-caching > $LOG/t2-$SLURM_JOB_ID.log 2>&1 &
 T2=$!
 CUDA_VISIBLE_DEVICES=2 vllm serve Qwen/Qwen3-1.7B --served-model-name qwen3-1.7b --port 8012 \
-  --max-model-len 8192 --gpu-memory-utilization 0.45 --reasoning-parser qwen3 --enable-prefix-caching \
+  --max-model-len 8192 --gpu-memory-utilization 0.45 --reasoning-parser qwen3 --enable-prefix-caching ${T1_EXTRA:-} \
   > $LOG/t1-$SLURM_JOB_ID.log 2>&1 &
 T1=$!
 deactivate

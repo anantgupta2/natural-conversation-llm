@@ -67,3 +67,7 @@
 | 2026-11-16 | 15742321 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_e2_ep1 full debate + FDB + MIB (afterok 15742319) | pending |
 | 2026-11-16 | 15742322 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_e2_ep1 (afterany 15742321) | pending |
 | 2026-11-16 | 15750054 | gts-schava6-ideas_l40s / inferno (1 L40S) | Bigger decision model (user: try bigger than Laya; chose Qwen3-1.7B fine-tuned): LoRA r16 on the SAME rows as Laya (train_all_v1 / dev_all_v1), 2 epochs, 2-way Yes/No loss; dev eval at ep0 (zero-shot), ep1, ep2 in Laya's format -> runs/qwen_dec/distill_e2/ep{0,1,2} | pending |
+| 2026-11-16 | 15750094 | gts-schava6-ideas_l40s / inferno | rebut_qwen:distill_e2/ep2 (Qwen3-1.7B LoRA decisions, adapter served by Tier 1 as "dec") full debate + FDB + MIB, afterok 15750054 | pending |
+| 2026-11-16 | 15750095 | gts-schava6-ideas_l40s / inferno | Score rebut_qwen:distill_e2_ep2 (afterany 15750094) | pending |
+| 2026-11-16 | 15750096 | gts-schava6-ideas_l40s / inferno | rebut_qwen:distill_e2/ep1 (Qwen3-1.7B LoRA decisions, adapter served by Tier 1 as "dec") full debate + FDB + MIB, afterok 15750054 | pending |
+| 2026-11-16 | 15750097 | gts-schava6-ideas_l40s / inferno | Score rebut_qwen:distill_e2_ep1 (afterany 15750096) | pending |

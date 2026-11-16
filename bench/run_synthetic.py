@@ -87,6 +87,16 @@ def make_controller(name, split):
                                no_strict_after_interject=True, yield_mode="llm", quick_yield_s=1.5,
                                drop_ignored_overlap=True, decider="laya",
                                thresholds=json.load(open(th)) if os.path.exists(th) else None)
+    if name.startswith("rebut_qwen"):
+        # bigger decision model: Qwen3-1.7B + LoRA runs/qwen_dec/<suffix> (default distill_e2/ep2), served by the
+        # Tier-1 server as "dec" (run the tiers job with T1_EXTRA='--enable-lora ... --lora-modules dec=<abs path>')
+        from system.controllers import RebutQwenController
+        ck = os.path.join(ROOT, "runs", "qwen_dec", name.split(":", 1)[1] if ":" in name else "distill_e2/ep2")
+        th = os.path.join(ck, "thresholds.json")
+        return RebutQwenController(long_pause_s=1.4, skip_after_interject=1, drop_if_resumed=True,
+                                   no_strict_after_interject=True, yield_mode="llm", quick_yield_s=1.5,
+                                   drop_ignored_overlap=True,
+                                   thresholds=json.load(open(th)) if os.path.exists(th) else None)
     if name == "laya0":
         return LayaController("convaiinnovations/laya")
     if name.startswith("laya:"):

@@ -228,7 +228,9 @@ async def label_all(t2, items, sem, rng):
 QUESTIONS = {"rebut": Q_REBUT, "done": Q_DONE, "addressed": Q_ADDRESSED}
 
 
-def to_rows():
+def to_rows(cap_addressed=None):
+    """cap_addressed: {"train": n, "dev": n} -- overlap rows outnumber the others ~10:1 (5 overlap kinds x up to 5
+    word prefixes per context); a random sample of them is kept (seed 0), every other row is kept."""
     rows = {"train": [], "dev": []}
     for rec in jl(os.path.join(OUT, "labels.jsonl")):
         sp = split_of(rec["item_id"])
@@ -242,6 +244,14 @@ def to_rows():
                     **{m: l[m] for m in ("stage", "overlap_kind", "n_words") if m in l}}
             rows[sp].append({"state": st, "questions": {l["q"]: QUESTIONS[l["q"]]}, "expected": {l["q"]: bool(l["y"])},
                              "meta": meta})
+    rng = random.Random(0)
+    for sp in rows:
+        cap = (cap_addressed or {}).get(sp)
+        ad = [r for r in rows[sp] if r["meta"]["q"] == "addressed"]
+        if cap and len(ad) > cap:
+            keep = set(map(id, rng.sample(ad, cap)))
+            rows[sp] = [r for r in rows[sp] if r["meta"]["q"] != "addressed" or id(r) in keep]
+        rng.shuffle(rows[sp])
     stats = {}
     for sp, rs in rows.items():
         with open(os.path.join(OUT, f"{sp}.jsonl"), "w") as f:
@@ -262,6 +272,8 @@ async def main():
     ap.add_argument("--n-per-kind", type=int, default=150)
     ap.add_argument("--concurrency", type=int, default=48)
     ap.add_argument("--rows-only", action="store_true")
+    ap.add_argument("--cap-addressed-train", type=int, default=20000)
+    ap.add_argument("--cap-addressed-dev", type=int, default=4000)
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if not a.rows_only:
@@ -270,7 +282,7 @@ async def main():
         items = await generate(t2, a.n_per_kind, sem, rng)
         print(f"{len(items)} items", flush=True)
         await label_all(t2, items, sem, rng)
-    to_rows()
+    to_rows({"train": a.cap_addressed_train, "dev": a.cap_addressed_dev})
 
 
 if __name__ == "__main__":

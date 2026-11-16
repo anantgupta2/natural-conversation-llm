@@ -17,6 +17,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv
 NAME=${NAME:-lr${LR:-2.5e-5}_${LOSS:-rlcd}_s${SEED:-0}}
 # DISTILL=1 (11-16): rows of data/gen_distill.py + data/ami_turnend.py, then thresholds via controller/eval_distill.py
 if [ "${DISTILL:-0}" = 1 ]; then
+  $ROOT/.venv-speech/bin/python data/gen_distill.py --rows-only  # rebuild the rows with the overlap-row cap
   cat data/distill/train.jsonl data/ami_turnend/train.jsonl > data/distill/train_all.jsonl
   cat data/distill/dev.jsonl data/ami_turnend/dev.jsonl > data/distill/dev_all.jsonl
   TRAIN=data/distill/train_all.jsonl; DEV=data/distill/dev_all.jsonl

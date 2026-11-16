@@ -51,3 +51,5 @@
 | 2026-11-16 | 15738263 | gts-schava6-ideas_l40s / inferno (1 L40S) | Laya epoch-2 snapshot (runs/laya/distill_v1_ep2, copied from checkpoint_latest 14:05; user: "maybe 2 epochs could be enough", checkpoints to be compared on the same experiments): dev agreement + thresholds | pending |
 | 2026-11-16 | 15738264 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_v1_ep2 full debate + FDB + MIB (afterok 15738263) | pending |
 | 2026-11-16 | 15738265 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1_ep2 (afterany 15738264) | pending |
+| 2026-11-16 | 15738278 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_v1 (final = epoch 4, calibrated; thresholds from the training job's eval) full debate + FDB + MIB, afterok 15726486 | pending |
+| 2026-11-16 | 15738279 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v1 (afterany 15738278) | pending |

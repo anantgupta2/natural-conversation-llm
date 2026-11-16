@@ -22,7 +22,7 @@ for t in v1.0_candor_pause_handling v1.0_synthetic_pause_handling v1.0_candor_tu
     *pause_handling) task=pause_handling;; *turn_taking) task=smooth_turn_taking;; *icc_backchannel) task=backchannel;;
     v1.0_synthetic_user_interruption) task=user_interruption;; *) task=behavior;;
   esac
-  (cd $FDB/evaluation && $PY evaluate.py --task $task --root_dir $R) > $OUT/$t.eval.log 2>&1
+  (cd $FDB/evaluation && $PY $ROOT/bench/fdb_evaluate.py --task $task --root_dir $R) > $OUT/$t.eval.log 2>&1
   [[ $t == v1.5_* ]] && (cd $FDB/evaluation && $PY get_timing.py --root_dir $R) > $OUT/$t.timing.log 2>&1
   echo "== $t ($task)"; tail -15 $OUT/$t.eval.log
 done

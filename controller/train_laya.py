@@ -30,6 +30,15 @@ def main():
     ap.add_argument("--device", default="auto")
     a = ap.parse_args()
     from laya.train import TrainConfig, finetune
+    import laya.train as lt
+    _save, n_epoch = lt.save_checkpoint, [0]
+
+    def save_keep_epochs(model, tok, cfg, path):  # laya overwrites checkpoint_latest each epoch: keep a copy of each
+        _save(model, tok, cfg, path)
+        if os.path.basename(path.rstrip("/")) == "checkpoint_latest":
+            n_epoch[0] += 1
+            _save(model, tok, cfg, os.path.join(os.path.dirname(path), f"checkpoint_ep{n_epoch[0]}"))
+    lt.save_checkpoint = save_keep_epochs
     os.makedirs(a.out, exist_ok=True)
     tmp = tempfile.mkdtemp(dir=a.out)
     tr, dv = os.path.join(tmp, "train.jsonl"), os.path.join(tmp, "dev.jsonl")

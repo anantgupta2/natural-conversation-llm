@@ -76,8 +76,10 @@ class Kokoro:
         return audio, OUT_SR
 
 
-def render(segments, speaker, n_seconds):
-    n = int(max(n_seconds, max([s["end"] for s in segments] or [0])) * OUT_SR) + OUT_SR
+def render(segments, speaker, n_seconds, exact=False):
+    """exact: output exactly n_seconds long (FDB protocol: the reference clients for Moshi, Gemini and GPT-Realtime
+    record the model for the input's duration only, so speech after the input ends is never heard or scored)."""
+    n = int(n_seconds * OUT_SR) if exact else int(max(n_seconds, max([s["end"] for s in segments] or [0])) * OUT_SR) + OUT_SR
     out = np.zeros(n, dtype=np.float32)
     for s in segments:
         audio, _ = speaker.audio(s["text"])
@@ -159,7 +161,7 @@ async def main():
                 except Exception as e:
                     print(sid, out_name, "ERROR", repr(e)[:300], flush=True)
                     continue
-                sf.write(os.path.join(od, out_name), render(res["segments"], speaker, dur + res["shift"]), OUT_SR)
+                sf.write(os.path.join(od, out_name), render(res["segments"], speaker, dur + res["shift"], exact=a.bench == "fdb"), OUT_SR)
                 if a.bench == "mib":
                     padded_input(wav, res["shifted_words"], words, os.path.join(od, "padded_input.wav"))
                 sim_name = "sim.json" if out_name == "output.wav" else f"sim_{stem}.json"

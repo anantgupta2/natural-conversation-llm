@@ -1,0 +1,5 @@
+{"tag": "rebut_v10", "sims": 1853, "small_model_decisions": 0, "llm_decisions": 19981, "llm_calls": 19981, "small_ms_median": null, "small_ms_p95": null}
+{"tag": "rebut_laya_distill_e2_ep1", "sims": 1853, "small_model_decisions": 18052, "llm_decisions": 0, "llm_calls": 3421, "small_ms_median": 24.5, "small_ms_p95": 291.5}
+{"tag": "rebut_laya_distill_v1", "sims": 1853, "small_model_decisions": 16919, "llm_decisions": 0, "llm_calls": 3500, "small_ms_median": 22.1, "small_ms_p95": 248.0}
+{"tag": "rebut_qwen:distill_e2_ep1", "sims": 1853, "small_model_decisions": 15880, "llm_decisions": 0, "llm_calls": 4629, "small_ms_median": 20.5, "small_ms_p95": 314.3}
+{"tag": "rebut_qwen:distill_e2_ep2", "sims": 1853, "small_model_decisions": 16552, "llm_decisions": 0, "llm_calls": 4073, "small_ms_median": 20.3, "small_ms_p95": 298.6}

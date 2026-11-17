@@ -212,7 +212,11 @@ class RebutQwenController(RebutController):
             model=self.lora_name, messages=qwen_messages(state, q), max_tokens=1, temperature=0.0, logprobs=True,
             top_logprobs=20, extra_body={"chat_template_kwargs": {"enable_thinking": False}})
         ms = 1000 * (time.perf_counter() - t)
-        top = {x.token.strip(): x.logprob for x in r.choices[0].logprobs.content[0].top_logprobs}
+        # exact tokens, as in training (token ids of "Yes"/"No"). Never key by token.strip(): a lower-ranked " No"
+        # later in the top-20 list overwrote the real "No" and turned p(yes)=0.01 into 0.98 (11-16 bug, runs redone)
+        top = {}
+        for x in r.choices[0].logprobs.content[0].top_logprobs:
+            top.setdefault(x.token, x.logprob)
         ly, ln = top.get("Yes", -1e9), top.get("No", -1e9)
         m = max(ly, ln)
         p = math.exp(ly - m) / (math.exp(ly - m) + math.exp(ln - m))

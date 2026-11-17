@@ -58,10 +58,21 @@ KINDS = {
                  "while explaining the solution step by step, in {n} spoken sentences, starting with the question. "
                  "Make exactly one calculation mistake in a middle step and carry the wrong number through to the end, "
                  "without pointing it out.\nProblem: {q}\nSolution: {a}"),
+    # 11-17 enrichment (cut-in rows were 6% of the data; MIB errors are mostly reasoning slips, not arithmetic)
+    "math_err_mix": ("Here is a grade-school math problem and its correct solution. Write only what a student says "
+                     "aloud while explaining a solution step by step, in {n} spoken sentences, starting with the "
+                     "question. Make exactly one mistake of this kind in a middle step: {etype}. Carry its consequence "
+                     "through to the end, without pointing it out.\nProblem: {q}\nSolution: {a}"),
     "math_ok": ("Here is a grade-school math problem and its correct solution. Write only what a student says aloud "
                 "while explaining the solution step by step, in {n} spoken sentences, starting with the question. "
                 "Every step is correct.\nProblem: {q}\nSolution: {a}"),
 }
+ERROR_TYPES = ["an arithmetic slip (a wrong sum, product or difference)",
+               "a misread quantity (use a different number than the problem gives)",
+               "a wrong operation (e.g. add where you should multiply or subtract)",
+               "a forgotten part of the problem (leave out one item, person, day or condition)",
+               "a wrong unit or rate conversion (e.g. minutes vs hours, per day vs per week)",
+               "a misunderstood relation (e.g. 'twice as many' or 'less than' applied the wrong way)"]
 OVERLAP_PROMPT = ("The assistant in this conversation is speaking: \"{reply}\"\nWrite four lines in exactly this "
                   "format, each a short spoken sentence:\nSIDE: something the user says to another person in the room, "
                   "starting with that person's name or 'hey'\nBACKGROUND: a remark by someone else in the room, "
@@ -90,21 +101,25 @@ def clean(text):
 
 
 # ------------------------------------------------------------------------------------------------ stage 1
-async def generate(t2, n_per_kind, sem, rng):
+async def generate(t2, n_per_kind, sem, rng, counts=None):
     path = os.path.join(OUT, "gen.jsonl")
     done = {r["item_id"] for r in jl(path)}
     from datasets import load_dataset
     gsm = load_dataset("openai/gsm8k", "main", split="train")  # TRAIN split; MIB uses GSM8K test
     jobs = []
     for kind in KINDS:
-        for k in range(n_per_kind):
+        for k in range((counts or {}).get(kind, n_per_kind)):
             iid = f"{kind}-{k:04d}"
             if iid in done:
                 continue
-            n = rng.randint(4, 7)
+            fresh = k >= 150 or kind == "math_err_mix"  # 11-17 enrichment items
+            if fresh:  # own seed per item; math solutions run longer, like MIB's
+                rng = random.Random(iid)
+            n = rng.randint(5, 10) if kind.startswith("math") and fresh else rng.randint(4, 7)
             if kind.startswith("math"):
                 ex = gsm[rng.randrange(len(gsm))]
-                prompt = KINDS[kind].format(n=n, q=ex["question"], a=re.sub(r"<<[^>]*>>", "", ex["answer"]))
+                prompt = KINDS[kind].format(n=n, q=ex["question"], a=re.sub(r"<<[^>]*>>", "", ex["answer"]),
+                                            etype=ERROR_TYPES[k % len(ERROR_TYPES)])
             else:
                 prompt = KINDS[kind].format(n=n, topic=rng.choice(TOPICS))
             jobs.append((iid, kind, prompt))
@@ -129,8 +144,9 @@ async def generate(t2, n_per_kind, sem, rng):
 
 
 # ------------------------------------------------------------------------------------------------ stage 2
-async def label_item(t2, it, sem, rng):
-    """Walk one item like bench/audio_sim; returns label records (dicts with q, history, partial, ...)."""
+async def label_item(t2, it, sem, rng, rebut_only=False):
+    """Walk one item like bench/audio_sim; returns label records (dicts with q, history, partial, ...).
+    rebut_only (11-17 enrichment): only Q_REBUT along the same walk (no Q_DONE, no overlap contexts)."""
     out = []
     history = [tuple(h) for h in it["history"]]
     sents = [s for s in SENT.split(it["text"]) if s.strip()]
@@ -160,6 +176,8 @@ async def label_item(t2, it, sem, rng):
                 history += [("user", partial), ("assistant", r)]
                 partial, skip, interjected = "", 1, True
                 continue
+        if rebut_only:
+            continue
         stages = [("short", TURN_PROMPT if partial.endswith("?") else TURN_PROMPT_STRICT), ("long", TURN_PROMPT)]
         for stage, prompt in stages:
             if stage == "short" and interjected:  # v10: no strict turn end after a cut-in this turn
@@ -168,6 +186,8 @@ async def label_item(t2, it, sem, rng):
             out.append(dict(q="done", stage=stage, history=list(history), partial=partial, y=r is not None))
             if last and stage == "long":
                 reply = r
+    if rebut_only:
+        return [r for r in out if not r["q"].startswith("_")]
     contexts = []
     if partial:  # the turn did not end on an interjection: the assistant answers it
         if reply is None:  # the LLM never replied at the end: write the reply it would give
@@ -203,7 +223,7 @@ async def label_item(t2, it, sem, rng):
     return [r for r in out if not r["q"].startswith("_")]
 
 
-async def label_all(t2, items, sem, rng):
+async def label_all(t2, items, sem, rng, rebut_only=False):
     path = os.path.join(OUT, "labels.jsonl")
     done = {r["item_id"] for r in jl(path)}
 
@@ -211,7 +231,7 @@ async def label_all(t2, items, sem, rng):
         if it["item_id"] in done:
             return
         try:
-            recs = await label_item(t2, it, sem, random.Random(it["item_id"]))
+            recs = await label_item(t2, it, sem, random.Random(it["item_id"]), rebut_only)
         except Exception as e:  # one bad item must not kill the job
             print("label error", it["item_id"], repr(e)[:200], flush=True)
             return
@@ -228,11 +248,15 @@ async def label_all(t2, items, sem, rng):
 QUESTIONS = {"rebut": Q_REBUT, "done": Q_DONE, "addressed": Q_ADDRESSED}
 
 
-def to_rows(cap_addressed=None):
+def to_rows(cap_addressed=None, exclude_from=None, suffix=""):
     """cap_addressed: {"train": n, "dev": n} -- overlap rows outnumber the others ~10:1 (5 overlap kinds x up to 5
-    word prefixes per context); a random sample of them is kept (seed 0), every other row is kept."""
+    word prefixes per context); a random sample of them is kept (seed 0), every other row is kept.
+    exclude_from: row files whose items are skipped (11-17: only the enrichment items -> train<suffix>.jsonl)."""
     rows = {"train": [], "dev": []}
+    skip_items = {r["meta"]["item_id"] for f in (exclude_from or []) for r in jl(f)}
     for rec in jl(os.path.join(OUT, "labels.jsonl")):
+        if rec["item_id"] in skip_items:
+            continue
         sp = split_of(rec["item_id"])
         for k, l in enumerate(rec["labels"]):
             hist = [tuple(h) for h in l["history"]][-MAX_HIST:]
@@ -254,7 +278,7 @@ def to_rows(cap_addressed=None):
         rng.shuffle(rows[sp])
     stats = {}
     for sp, rs in rows.items():
-        with open(os.path.join(OUT, f"{sp}.jsonl"), "w") as f:
+        with open(os.path.join(OUT, f"{sp}{suffix}.jsonl"), "w") as f:
             for r in rs:
                 f.write(json.dumps(r) + "\n")
         st = {}
@@ -264,7 +288,7 @@ def to_rows(cap_addressed=None):
             c[0] += 1; c[1] += r["expected"][r["meta"]["q"]]
         stats[sp] = {k: {"rows": v[0], "true": v[1]} for k, v in sorted(st.items())}
         print(sp, len(rs), json.dumps(stats[sp]), flush=True)
-    json.dump(stats, open(os.path.join(OUT, "_stats.json"), "w"), indent=1)
+    json.dump(stats, open(os.path.join(OUT, f"_stats{suffix}.json"), "w"), indent=1)
 
 
 async def main():
@@ -274,15 +298,23 @@ async def main():
     ap.add_argument("--rows-only", action="store_true")
     ap.add_argument("--cap-addressed-train", type=int, default=20000)
     ap.add_argument("--cap-addressed-dev", type=int, default=4000)
+    ap.add_argument("--counts", default="", help="per-kind item counts, e.g. math_err_mix=1200,math_ok=750")
+    ap.add_argument("--rebut-only", action="store_true", help="label only Q_REBUT for items not labelled yet")
+    ap.add_argument("--new-rows", action="store_true",
+                    help="rows only for items not in train_all_v1/dev_all_v1 -> train_new.jsonl / dev_new.jsonl")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if not a.rows_only:
         from system.tiers import LLMTier
         t2, sem, rng = LLMTier("t2"), asyncio.Semaphore(a.concurrency), random.Random(0)
-        items = await generate(t2, a.n_per_kind, sem, rng)
+        counts = {k: int(v) for k, v in (x.split("=") for x in a.counts.split(",") if x)}
+        items = await generate(t2, a.n_per_kind, sem, rng, counts)
         print(f"{len(items)} items", flush=True)
-        await label_all(t2, items, sem, rng)
-    to_rows({"train": a.cap_addressed_train, "dev": a.cap_addressed_dev})
+        await label_all(t2, items, sem, rng, a.rebut_only)
+    if a.new_rows:
+        to_rows(None, [os.path.join(OUT, "train_all_v1.jsonl"), os.path.join(OUT, "dev_all_v1.jsonl")], "_new")
+    else:
+        to_rows({"train": a.cap_addressed_train, "dev": a.cap_addressed_dev})
 
 
 if __name__ == "__main__":

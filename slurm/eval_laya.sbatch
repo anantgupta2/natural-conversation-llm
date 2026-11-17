@@ -13,4 +13,6 @@ set -euo pipefail
 ROOT=/storage/scratch1/1/agupta886/conv_ai
 export HF_HOME=/storage/scratch1/1/agupta886/.cache/huggingface PYTHONUNBUFFERED=1
 cd $ROOT
-$ROOT/.venv/bin/python controller/eval_distill.py runs/laya/$CKPT --dev data/distill/dev_all.jsonl
+# FROM (optional): copy runs/laya/$FROM (e.g. distill_v2/checkpoint_ep1) to runs/laya/$CKPT first
+if [ -n "${FROM:-}" ]; then rm -rf runs/laya/$CKPT; cp -r runs/laya/$FROM runs/laya/$CKPT; fi
+$ROOT/.venv/bin/python controller/eval_distill.py runs/laya/$CKPT --dev ${DEV:-data/distill/dev_all.jsonl}

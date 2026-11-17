@@ -95,6 +95,8 @@ def main():
     ap.add_argument("--grad-accum", type=int, default=2)
     ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--eval-only", default=None,
+                    help="adapter dir: no training, score it on --dev and write eval_dev.json/thresholds.json to --out")
     a = ap.parse_args()
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import LoraConfig, get_peft_model
@@ -102,8 +104,14 @@ def main():
     tok = AutoTokenizer.from_pretrained(BASE)
     yes_id, no_id = tok.encode("Yes", add_special_tokens=False)[0], tok.encode("No", add_special_tokens=False)[0]
     pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-    tr_rows = [json.loads(l) for l in open(a.train)]
     dv_rows = [json.loads(l) for l in open(a.dev)]
+    if a.eval_only:  # 11-17: score an earlier adapter on another dev file (like-for-like comparison)
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.bfloat16).cuda(),
+                                          a.eval_only)
+        evaluate(model, encode(tok, dv_rows, a.max_len), dv_rows, yes_id, no_id, pad_id, a.out)
+        return
+    tr_rows = [json.loads(l) for l in open(a.train)]
     tr, dv = encode(tok, tr_rows, a.max_len), encode(tok, dv_rows, a.max_len)
     print(f"train {len(tr)} dev {len(dv)} yes_id {yes_id} no_id {no_id} median len "
           f"{statistics.median(len(x[0]) for x in tr)}", flush=True)

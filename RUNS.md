@@ -97,3 +97,6 @@
 | 2026-11-17 | 15779860 | gts-schava6-ideas_l40s / inferno | Score rebut_qwen:distill_v2f_ep2 (afterany 15779858) | pending |
 | 2026-11-17 | 15779862 | gts-schava6-ideas_l40s / inferno | rebut_laya:distill_v2f_ep1 (enriched + filtered) debate + FDB + MIB, afterok 15779852 | pending |
 | 2026-11-17 | 15779864 | gts-schava6-ideas_l40s / inferno | Score rebut_laya_distill_v2f_ep1 (afterany 15779862) | pending |
+| 2026-11-17 | 15783890 | gts-schava6-ideas_l40s / inferno (1 L40S) | Like-for-like: v1 Qwen distill_e2/ep1 scored on dev_all_v2f (eval-only) -> runs/qwen_dec/distill_e2/ep1_on_v2f, afterok 15779845 | pending |
+| 2026-11-17 | 15783891 | gts-schava6-ideas_l40s / inferno (1 L40S) | Like-for-like: v1 Qwen distill_e2/ep2 on dev_all_v2f -> runs/qwen_dec/distill_e2/ep2_on_v2f, afterok 15779845 | pending |
+| 2026-11-17 | 15783892 | gts-schava6-ideas_l40s / inferno (1 L40S) | Like-for-like: v1 Laya distill_e2_ep1 on dev_all_v2f -> runs/laya/distill_e2_ep1/on_v2f (its own thresholds untouched), afterok 15779845 | pending |

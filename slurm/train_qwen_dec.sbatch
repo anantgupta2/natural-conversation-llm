@@ -16,4 +16,4 @@ cd $ROOT
 nvidia-smi --query-gpu=name,memory.total --format=csv
 /storage/home/hcoda1/1/agupta886/r-nisha3-0/llm-env/bin/python controller/train_qwen_dec.py \
   --out runs/qwen_dec/${NAME:-distill_e2} --epochs ${EPOCHS:-2} \
-  --train ${TRAIN:-data/distill/train_all_v1.jsonl} --dev ${DEV:-data/distill/dev_all_v1.jsonl}
+  --train ${TRAIN:-data/distill/train_all_v1.jsonl} --dev ${DEV:-data/distill/dev_all_v1.jsonl} ${EVAL_ONLY:+--eval-only $EVAL_ONLY}

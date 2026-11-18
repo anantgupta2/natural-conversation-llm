@@ -450,7 +450,22 @@ so its low latency is not a useful number.
 
 ---
 
-## 7. Reproduce
+## 7. Data in this repo (`data/release/`, gzipped)
+
+| File | Rows | What |
+|---|---|---|
+| `distill_train_all_v2f.jsonl.gz` | 78,571 | final training rows (filtered teacher labels + AMI), what the v2f models were trained on |
+| `distill_dev_all_v2f.jsonl.gz` | 15,143 | final held-out rows, same format |
+| `distill_gen.jsonl.gz` | 3,150 | the generated monologues (item id, kind, text) |
+| `distill_error_idx.jsonl.gz` | 1,800 | located mistake sentence per error item (3 votes + agreed index) |
+| `ami_turnend_{train,dev}.jsonl.gz` | 6,000 / 1,500 | AMI human turn-end rows (CC BY 4.0, derived from the AMI Meeting Corpus) |
+
+Row format: `{"state", "questions": {q: question}, "expected": {q: bool}, "meta": {source, item_id, kind, q, ...}}`.
+Unpack with `gunzip -k data/release/*.gz` and copy to `data/distill/` and `data/ami_turnend/` under the names the
+scripts use (`train_all_v2f.jsonl`, `dev_all_v2f.jsonl`, `gen.jsonl`, `error_idx.jsonl`, `train.jsonl`, `dev.jsonl`).
+Benchmark data (FDB, MIB, AMI audio and annotations) is not included; see `notes/BENCHMARKS.md` for the sources.
+
+## 8. Reproduce
 
 ```bash
 # data

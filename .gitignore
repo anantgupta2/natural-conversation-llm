@@ -9,3 +9,5 @@ data/external/mib/
 .venv-speech/
 data/external/ami/
 data/ami/
+data/distill/
+data/ami_turnend/*.jsonl

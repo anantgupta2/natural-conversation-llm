@@ -16,6 +16,9 @@ teacher's labels against ground truth, and compare all of them on Full-Duplex-Be
     best published system 11.
   - Filtering the teacher's labels against ground truth halves Qwen's false alarms but does not raise its recall.
   - Laya does not learn this decision at all.
+- **Latency:** a decision takes 20-31 ms median with a small model, vs 228 ms for the 27B. End to end, turn-taking
+  (1.28-1.50 s) and responding to an interruption (0.98-1.23 s) are as fast as or faster than with the 27B deciding
+  (1.37 s / 1.28 s). See §5.3.
 
 Everything is self-hosted on the PACE cluster (L40S GPUs), with no paid APIs. Every job is logged in `RUNS.md`.
 
@@ -384,6 +387,53 @@ compressed. The range was kept at 0.05-0.95 for every checkpoint.
   near zero on cut-ins.
 
 ---
+
+### 5.3 Latency
+
+All latencies are measured on the simulated clock with real measured costs: a fixed 0.3 s streaming-ASR delay,
+the controller's own time, the 27B's time to first token, and Kokoro's time to first audio (§2.1). Sources: the
+score files above, `runs/efficiency*_2026-11-17.jsonl` and `runs/efficiency_v10_latency.jsonl`
+(`bench/efficiency.py`), and `runs/debate/<tag>_summary.json`.
+
+**Per-decision time** (all 1,853 simulations of each system):
+
+| | Decided by | Median | p95 |
+|---|---|---|---|
+| v10 | 27B LLM (time to first token of its decision) | 228 ms | 439 ms |
+| Laya, v1 data 1 ep / v2f 1 ep / v2f 2 ep | Laya 421M, in-process | 24 / 31 / 25 ms | 292 / 246 / 245 ms |
+| Qwen, v1 data 1 ep / 2 ep | Qwen3-1.7B LoRA, vLLM | 21 / 20 ms | 314 / 299 ms |
+| Qwen, v2f 1 ep / 2 ep | Qwen3-1.7B LoRA, vLLM | 21 / 19 ms | 236 / 249 ms |
+| Silence baseline | rule: 0.7 s of silence | n/a | n/a |
+
+A small decision model is ~10x faster per decision than asking the 27B (median 20-31 ms vs 228 ms). The 27B is still
+called to write the words after a "yes", so its time to first token remains part of every reply's latency.
+
+**End-to-end latencies (seconds; lower is better unless noted):**
+
+| | v10 | Laya v1 1 ep | Laya v2f 1 ep | Laya v2f 2 ep | Qwen v1 1 ep | Qwen v1 2 ep | Qwen v2f 1 ep | Qwen v2f 2 ep | Silence | Laya 0-shot |
+|---|---|---|---|---|---|---|---|---|---|---|
+| FDB v1 turn-taking: user stops -> system speaks | 1.37 | 1.50 | 1.37 | 1.30 | **1.28** | 1.35 | 1.32 | 1.35 | 1.31 | 0.04* |
+| FDB v1 user interruption: interruption -> response | 1.28 | 1.11 | **0.98** | 1.04 | 1.11 | 1.10 | 1.08 | 1.23 | 1.35 | 0.34* |
+| FDB v1.5 user interruption: stop latency | 0.99 | 0.83 | 0.92 | 0.89 | 0.80 | 0.80 | 0.89 | 0.96 | **0.51** | 1.61 |
+| FDB v1.5 user interruption: response latency | 1.48 | 1.44 | **1.41** | **1.41** | 1.48 | 1.46 | **1.41** | 1.51 | 1.80 | 2.63 |
+| Debate: error end -> correction (median, caught items) | 0.44 | 0.66 | 0.56 | n/a (none caught) | **0.43** | 0.48 | 0.65 | 0.45 | n/a | n/a |
+| Debate: user's last point -> reply (median) | 1.27 | 1.54 | 1.37 | 1.49 | 1.54 | 1.58 | 1.58 | 1.54 | 0.43 | n/a |
+| MIB: mean detection latency of interjections | 5.2 | 16.3 | 24.7 | 32.4 | **5.0** | 11.2 | 17.1 | 15.6 | 10.4 | 49.1 |
+
+\* Zero-shot Laya answers almost immediately because it takes the turn at nearly every pause (pause takeover 0.97),
+so its low latency is not a useful number.
+
+**Reading:**
+- **Turn-taking and interruptions:** with a small decision model, the system responds as fast as or faster than v10:
+  turn-taking 1.28-1.50 s vs 1.37 s; responding to an interruption 0.98-1.23 s vs 1.28 s. A trained turn-end decision
+  answers within the same 0.8 s / 1.4 s pause checks without waiting for the 27B to decide.
+- **Stopping when interrupted:** the silence baseline stops fastest (0.51 s) because it yields to any speech, but it
+  also wrongly stops for 51% of backchannels and 67-75% of side or background speech. The trained models stop in
+  0.80-0.96 s while ignoring most of those.
+- **Corrections:** when a model does catch a debate error, it cuts in about 0.4-0.7 s after the wrong sentence ends,
+  as fast as v10. On MIB, only v10 and Qwen v1 1 ep detect errors within ~5 s on average. The filtered Qwen models
+  are more conservative and cut in later (16-17 s), which also costs MIB credit when the interjection lands outside
+  the error window.
 
 ## 6. Problems found and fixed (each invalidated results that were then rerun)
 
